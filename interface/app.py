@@ -1,4 +1,4 @@
-"""Interface Streamlit do Mashpia. Rodar com:
+"""Interface Streamlit do Mentor. Rodar com:
     streamlit run interface/app.py
 
 Chama as funções do backend diretamente (não passa pela API FastAPI) — mais
@@ -16,7 +16,36 @@ from backend.feedback import salvar_feedback
 from backend.gerar_resposta import NIVEIS, gerar_resposta_stream
 from backend.openrouter_client import ErroOpenRouter
 
-st.set_page_config(page_title="Mashpia", page_icon="✡", layout="wide")
+st.set_page_config(page_title="Mentor", page_icon="✡", layout="wide")
+
+# Limite de perguntas por sessão de navegador — reseta se a página for
+# recarregada (não é um teto de custo global, só evita uma sessão só
+# martelando perguntas sem controle).
+MAX_PERGUNTAS_POR_SESSAO = 20
+
+
+def _verificar_senha() -> bool:
+    """Gate de acesso por senha única antes de mostrar qualquer parte do
+    chat. Senha vem de st.secrets (nunca hard-coded aqui) — configurar em
+    `.streamlit/secrets.toml` localmente (gitignored) e nas Secrets do app
+    no painel do Streamlit Cloud, chave `senha_acesso`."""
+    if st.session_state.get("autenticado"):
+        return True
+
+    st.title("Mentor")
+    st.caption("Acesso restrito — informe a senha para continuar.")
+    senha = st.text_input("Senha de acesso", type="password", key="senha_input")
+    if senha:
+        if senha == st.secrets.get("senha_acesso"):
+            st.session_state["autenticado"] = True
+            st.rerun()
+        else:
+            st.error("Senha incorreta.")
+    return False
+
+
+if not _verificar_senha():
+    st.stop()
 
 # Ordenado por número de nível (1, 2, 3) para o radio aparecer nessa ordem.
 NIVEL_NOMES_PARA_NUMERO = {v["nome"]: k for k, v in sorted(NIVEIS.items())}
@@ -160,7 +189,7 @@ with st.sidebar:
                 st.session_state.historico = []
                 st.rerun()
 
-st.title("Mashpia")
+st.title("Mentor")
 st.caption("Pergunte algo à luz da Filosofia Chabad.")
 
 if "historico" not in st.session_state:
@@ -204,6 +233,13 @@ if pergunta:
     with st.chat_message("user"):
         st.markdown(pergunta)
     with st.chat_message("assistant"):
+        if st.session_state.get("perguntas_nesta_sessao", 0) >= MAX_PERGUNTAS_POR_SESSAO:
+            st.error(
+                f"Você atingiu o limite de {MAX_PERGUNTAS_POR_SESSAO} perguntas nesta "
+                "sessão. Recarregue a página para começar uma nova sessão."
+            )
+            st.stop()
+        st.session_state["perguntas_nesta_sessao"] = st.session_state.get("perguntas_nesta_sessao", 0) + 1
         try:
             with st.spinner("Consultando as Sefirot..."):
                 classificacao, chunks_usados, relacoes_estruturais, gerador = gerar_resposta_stream(pergunta, nivel=nivel)
