@@ -228,7 +228,7 @@ for turno in st.session_state.historico:
                 for chunk in turno["chunks_usados"]:
                     st.markdown(f"- {chunk['texto'][:150]}…")
 
-pergunta = st.chat_input("Sua pergunta...")
+pergunta = st.chat_input("O que é Sefirot? Como Sefirot podem ajudar a melhorar meu desempenho nos estudos?")
 if pergunta:
     with st.chat_message("user"):
         st.markdown(pergunta)
