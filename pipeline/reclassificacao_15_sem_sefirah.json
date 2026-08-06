@@ -1,0 +1,466 @@
+[
+  {
+    "sefirot_define": [],
+    "sefirot_expressa": [
+      "Daat",
+      "Gevurah"
+    ],
+    "temas": [
+      "Saude_Mental"
+    ],
+    "entidades": [],
+    "conceitos_estruturais": [
+      {
+        "conceito": "Dirá BeTachtonim",
+        "peso": 0,
+        "justificativa": "Não trata do objetivo da criação ou morada Divina no mundo."
+      },
+      {
+        "conceito": "Moach Sholet Al HaLev",
+        "peso": 5,
+        "justificativa": "O texto descreve exatamente o mecanismo de a mente reter, pausar e redirecionar impulsos emocionais (raiva, desejo, vontade de humilhar) antes de agir, aplicando na prática o princípio de que a mente governa o sentimento."
+      },
+      {
+        "conceito": "Adon Olam",
+        "peso": 0,
+        "justificativa": "Não há referência à atuação Divina atemporal ou ao molde retórico do hino."
+      }
+    ],
+    "observacoes": "Aplicação prática do princípio 'moach shalit al ha-lev': usar a mente para conter impulsos emocionais (raiva, desejo, desânimo) e agir corretamente mesmo enquanto a emoção ainda está presente.",
+    "arquivo": "01_Pausa_Antes_de_Agir_Tanya_Cap12.txt",
+    "titulo": "1) Tanya, Likutei Amarim, cap. 12\nEm Chabad, a fórmula é “o cérebro governa o coração” — moaḥ shalit al ha-lev (מוח שליט על הלב). Ela não significa negar emoções, fingir que não se sente nada, ou esperar que a mente elimine imediatamente uma emoção. Significa que a pessoa pode usar reflexão, atenção, fala e comportamento para não ser governada automaticamente pelos impulsos emocionais — e, com trabalho contínuo, também educar e transformar o sentimento."
+  },
+  {
+    "sefirot_define": [],
+    "sefirot_expressa": [
+      "Daat"
+    ],
+    "temas": [],
+    "entidades": [
+      "Beinoni"
+    ],
+    "conceitos_estruturais": [
+      {
+        "conceito": "Moach Sholet Al HaLev",
+        "peso": 5,
+        "justificativa": "O texto descreve exatamente o mecanismo de agir com base em reconhecimento racional/intelectual da responsabilidade, mesmo sem sentimento ou entusiasmo emocional presente — a mente (aceitação intelectual) governando a ausência de 'Lev' inspirado."
+      },
+      {
+        "conceito": "Dirá BeTachtonim",
+        "peso": 1,
+        "justificativa": "Cumprir o correto por dever tem relação indireta com o objetivo geral de ação divina no mundo, mas não é o foco do trecho."
+      },
+      {
+        "conceito": "Adon Olam",
+        "peso": 0,
+        "justificativa": "Não há menção a atuação Divina atemporal ou ao molde retórico Fonte-corpo-Fonte."
+      }
+    ],
+    "observacoes": "O trecho explica que, mesmo sem entusiasmo emocional, a aceitação intelectual da responsabilidade é suficiente para agir corretamente, exemplificando a primazia da mente sobre o sentimento no serviço do Beinoni.",
+    "arquivo": "02_Cumprir_Sem_Inspiracao_Tanya_Cap17.txt",
+    "titulo": "2) Likutei Amarim, cap. 17\n O Tanya explica que é “muito próximo” porque a pessoa pode ao menos despertar um amor e uma aceitação intelectual suficientes para fazer o que é correto.\nAplicação prática: “Não estou inspirado” não precisa se tornar “portanto não farei”. Uma pessoa pode dizer: “Ainda não sinto entusiasmo, mas reconheço racionalmente que esta é minha responsabilidade — e vou cumpri-la.”"
+  },
+  {
+    "sefirot_define": [],
+    "sefirot_expressa": [
+      "Daat",
+      "Gevurah"
+    ],
+    "temas": [
+      "Saude_Mental"
+    ],
+    "entidades": [],
+    "conceitos_estruturais": [
+      {
+        "conceito": "Dirá BeTachtonim",
+        "peso": 0,
+        "justificativa": "Não trata do objetivo da criação ou morada Divina no mundo material."
+      },
+      {
+        "conceito": "Moach Sholet Al HaLev",
+        "peso": 5,
+        "justificativa": "O texto descreve exatamente a mente pausando, avaliando e redirecionando a emoção de amargura/tristeza através da pergunta racional 'o que esta emoção está me levando a fazer', substituindo autodesprezo por ação corretiva consciente."
+      },
+      {
+        "conceito": "Adon Olam",
+        "peso": 0,
+        "justificativa": "Não há referência à atuação Divina atemporal ou ao molde retórico do hino."
+      }
+    ],
+    "observacoes": "O trecho oferece uma aplicação prática do capítulo 31 do Tanya, mostrando como a mente deve interceptar e redirecionar a amargura após uma falha, transformando-a em correção e alegria em vez de tristeza paralisante.",
+    "arquivo": "03_Amargura_Construtiva_vs_Tristeza_Tanya_Cap31.txt",
+    "titulo": "3) Likutei Amarim, cap. 31\n O Tanya diferencia amargura construtiva de tristeza paralisante. A amargura leva a teshuvá e renovação; a tristeza pesada tira forças e impede o serviço."
+  },
+  {
+    "sefirot_define": [],
+    "sefirot_expressa": [
+      "Daat",
+      "Gevurah"
+    ],
+    "temas": [
+      "Saude_Mental"
+    ],
+    "entidades": [],
+    "conceitos_estruturais": [
+      {
+        "conceito": "Dirá BeTachtonim",
+        "peso": 0,
+        "justificativa": "Não trata do propósito da criação ou da materialidade como morada divina."
+      },
+      {
+        "conceito": "Moach Sholet Al HaLev",
+        "peso": 5,
+        "justificativa": "O texto descreve exatamente a mente interrompendo a reação emocional imediata (irritação) para reconhecer a raiz espiritual comum antes de agir, o mecanismo central do governo da mente sobre o sentimento."
+      },
+      {
+        "conceito": "Adon Olam",
+        "peso": 0,
+        "justificativa": "Não há referência à atuação Divina atemporal ou ao molde Fonte-corpo-Fonte."
+      }
+    ],
+    "observacoes": "O trecho aplica o princípio do amor ao próximo do Tanya como base para a mente pausar e redirecionar a irritação em conflitos, priorizando o reconhecimento da raiz espiritual comum sobre a reação impulsiva, sem eliminar limites necessários.",
+    "arquivo": "04_Amor_ao_Proximo_Alem_do_Ego_Tanya_Cap32.txt",
+    "titulo": "4) Likutei Amarim, cap. 32\n “Fazer dos corpos algo secundário e das almas o principal...”. É o fundamento do amor ao próximo no Tanya: olhar além do ego, das diferenças sociais, intelectuais ou de personalidade, e reconhecer a raiz espiritual comum.\n Aplicação prática: em um conflito familiar ou comunitário, a mente pode interromper a reação imediata: “Estou vendo esta pessoa apenas através da minha irritação? O que há de humano e de sagrado nela? Como discordar sem desumanizar?” Isso não elimina limites necessários, mas muda a forma de impô-los."
+  },
+  {
+    "sefirot_define": [],
+    "sefirot_expressa": [
+      "Daat",
+      "Gevurah"
+    ],
+    "temas": [
+      "Saude_Mental"
+    ],
+    "entidades": [],
+    "conceitos_estruturais": [
+      {
+        "conceito": "Dirá BeTachtonim",
+        "peso": 1,
+        "justificativa": "O texto fala de bondade divina oculta, mas não trata do objetivo de tornar o mundo morada divina."
+      },
+      {
+        "conceito": "Moach Sholet Al HaLev",
+        "peso": 5,
+        "justificativa": "Descreve a mente interrompendo a conclusão emocional precipitada da dor/frustração e redirecionando para uma pergunta racional sobre o que está sob controle — governança da mente sobre o sentimento."
+      },
+      {
+        "conceito": "Adon Olam",
+        "peso": 0,
+        "justificativa": "Não há referência à atuação divina atemporal/eterna nem ao molde retórico do hino."
+      }
+    ],
+    "observacoes": "Aplicação prática de fé diante da frustração: não negar a dor, mas evitar conclusões precipitadas, usando a mente para redirecionar o foco ao que está sob controle.",
+    "arquivo": "05_Fe_em_Dificuldades_Igueret_HaKodesh_11.txt",
+    "titulo": "5) Tanya, Igueret haKodesh, epístola 11\n“Também isto é para o bem, apenas que não é revelado e visível ao olho de carne.” Trata-se de receber dificuldades com fé e confiança de que há uma bondade divina que pode não ser visível no momento."
+  },
+  {
+    "sefirot_define": [],
+    "sefirot_expressa": [
+      "Daat",
+      "Gevurah"
+    ],
+    "temas": [
+      "Saude_Mental"
+    ],
+    "entidades": [],
+    "conceitos_estruturais": [
+      {
+        "conceito": "Dirá BeTachtonim",
+        "peso": 0,
+        "justificativa": "Não trata do propósito da criação ou morada Divina no mundo material."
+      },
+      {
+        "conceito": "Moach Sholet Al HaLev",
+        "peso": 5,
+        "justificativa": "O texto descreve exatamente o mecanismo de mobilizar a mente/inclinação boa (racional) para governar e reorientar o impulso/inclinação má (emocional-instintiva), com meios concretos e progressivos de disciplina mental sobre o sentimento."
+      },
+      {
+        "conceito": "Adon Olam",
+        "peso": 0,
+        "justificativa": "Não há referência à atuação Divina atemporal ou ao molde retórico Fonte-corpo-Fonte."
+      }
+    ],
+    "observacoes": "O trecho usa a máxima talmúdica sobre incitar a inclinação boa contra a má para propor uma aplicação prática de autocontrole através de estratégias mentais concretas frente ao impulso.",
+    "arquivo": "08_Incitar_a_Inclinacao_Boa_Talmud_Berachot.txt",
+    "titulo": "8) Talmud, Berachot 5a\n“A pessoa deve sempre incitar sua inclinação boa contra sua inclinação má.”\nEsta passagem sugere meios progressivos: exame de consciência, estudo de Torá, recitação do Shemá e lembrança da finitude humana.\nAplicação prática: não basta dizer “não farei”. É preciso mobilizar forças concretas contra o impulso: estudar algo que reoriente a mente, telefonar para alguém que ajude, mudar de ambiente, remover uma tentação, lembrar valores e consequências."
+  },
+  {
+    "sefirot_define": [],
+    "sefirot_expressa": [
+      "Daat",
+      "Gevurah"
+    ],
+    "temas": [
+      "Saude_Mental"
+    ],
+    "entidades": [],
+    "conceitos_estruturais": [
+      {
+        "conceito": "Moach Sholet Al HaLev",
+        "peso": 5,
+        "justificativa": "O trecho é a formalização prática do princípio: reconhecer a emoção, pausar, refletir com base em valores e fé, e só então escolher a ação — a mente (Daat) governando o sentimento (Lev), com uma força de contenção (Gevurah) atuando na pausa antes de agir."
+      },
+      {
+        "conceito": "Dirá BeTachtonim",
+        "peso": 0,
+        "justificativa": "Não há referência ao objetivo de tornar o mundo material morada Divina."
+      },
+      {
+        "conceito": "Adon Olam",
+        "peso": 0,
+        "justificativa": "Não trata da atuação Divina atemporal nem do molde retórico do projeto."
+      }
+    ],
+    "observacoes": "O trecho detalha uma sequência prática de autogoverno emocional (pausa, reflexão, ação alinhada a valores) como aplicação de moaḥ shalit al ha-lev, ressalvando que em quadros graves de saúde mental essa prática espiritual complementa, mas não substitui, apoio profissional.",
+    "arquivo": "10_Sequencia_Pratica_Moach_Shalit_Al_HaLev.txt",
+    "titulo": "10) Em linguagem simples, moaḥ shalit al ha-lev propõe esta sequência:"
+  },
+  {
+    "sefirot_define": [],
+    "sefirot_expressa": [
+      "Daat"
+    ],
+    "temas": [
+      "Saude_Mental"
+    ],
+    "entidades": [],
+    "conceitos_estruturais": [
+      {
+        "conceito": "Dirá BeTachtonim",
+        "peso": 0,
+        "justificativa": "O trecho não trata do objetivo da Criação ou de tornar o material morada divina."
+      },
+      {
+        "conceito": "Moach Sholet Al HaLev",
+        "peso": 5,
+        "justificativa": "É o mecanismo central: a mente (Moach) deve comandar a ação independentemente do estado emocional (Lev), e o sentimento/engajamento vem depois, seguindo a decisão racional — exatamente a disciplina mente-sobre-sentimento."
+      },
+      {
+        "conceito": "Adon Olam",
+        "peso": 0,
+        "justificativa": "Não há referência à atuação Divina atemporal ou ao molde retórico da Fonte."
+      }
+    ],
+    "observacoes": "O trecho ensina que a mente deve comandar a ação sem esperar motivação emocional, ilustrando com a rotina de produtividade em que 'agir primeiro' desencadeia o engajamento do coração.",
+    "arquivo": "12_Acao_Antes_da_Motivacao_Masseh_Hu_HaIkar.txt",
+    "titulo": "12) O Princípio: Esperar \"sentir vontade\" (empolgação emocional) para realizar um dever é uma armadilha. A mente deve instruir o corpo a agir, e o envolvimento emocional frequentemente vem depois da ação (Masseh hu ha-ikar — \"A ação é o principal\").\nAplicação Prática: Segunda-feira de manhã, você precisa elaborar um relatório complexo ou estudar para uma prova, mas sente preguiça e desânimo. Em vez de esperar pelo \"humor certo\", a mente assume o comando: \"Abra o documento e escreva a primeira linha\". A ação executada pela mente força o coração a entrar no ritmo."
+  },
+  {
+    "sefirot_define": [],
+    "sefirot_expressa": [
+      "Daat",
+      "Gevurah"
+    ],
+    "temas": [
+      "Financas"
+    ],
+    "entidades": [
+      "Nefesh_nivel"
+    ],
+    "conceitos_estruturais": [
+      {
+        "conceito": "Dirá BeTachtonim",
+        "peso": 0,
+        "justificativa": "O trecho não trata do objetivo da Criação ou da materialidade como morada divina."
+      },
+      {
+        "conceito": "Moach Sholet Al HaLev",
+        "peso": 5,
+        "justificativa": "Descreve exatamente o mecanismo: a mente (intelecto) calcula consequências de longo prazo e veta o impulso instantâneo do Nefesh HaBahamait/coração, a essência da governança da mente sobre o sentimento."
+      },
+      {
+        "conceito": "Adon Olam",
+        "peso": 0,
+        "justificativa": "Não há referência à atuação Divina atemporal ou ao molde retórico Fonte-corpo-Fonte."
+      }
+    ],
+    "observacoes": "O trecho aplica o princípio da mente vetando o impulso instintivo imediato (Nefesh HaBahamait) em favor de metas de longo prazo, usando exemplos de dieta e economia financeira como ilustração de autocontrole racional.",
+    "arquivo": "14_Gratificacao_Instantanea_vs_Proposito_Longo_Prazo.txt",
+    "titulo": "14) O Princípio: A natureza animal da pessoa (Nefesh HaBahamait) busca gratificação instantânea. A mente enxerga o propósito de longo prazo e as consequências de cada ato.\nAplicação Prática: Durante uma dieta ou plano de economia financeira, surge o desejo compulsivo por um doce ou uma compra por impulso. A mente calcula o impacto real: \"Este prazer dura 3 minutos; o impacto no meu objetivo dura meses\". O intelecto veto o impulso do coração."
+  },
+  {
+    "sefirot_define": [],
+    "sefirot_expressa": [
+      "Daat",
+      "Gevurah"
+    ],
+    "temas": [
+      "Saude_Mental"
+    ],
+    "entidades": [],
+    "conceitos_estruturais": [
+      {
+        "conceito": "Dirá BeTachtonim",
+        "peso": 0,
+        "justificativa": "Não há menção ao objetivo da criação ou morada Divina no mundo material."
+      },
+      {
+        "conceito": "Moach Sholet Al HaLev",
+        "peso": 5,
+        "justificativa": "O texto é a expressão paradigmática do princípio: o intelecto deliberadamente injeta pensamentos racionais (propósito, gratidão) para governar e reverter o sentimento de tristeza/melancolia, forçando inclusive mudança postural e ação."
+      },
+      {
+        "conceito": "Adon Olam",
+        "peso": 0,
+        "justificativa": "Não há referência à atuação Divina atemporal ou ao molde retórico fonte-corpo-fonte."
+      }
+    ],
+    "observacoes": "O trecho aplica o princípio do Tanya de que a mente deve ativamente contrapor a tristeza com pensamentos racionais de propósito e gratidão, ilustrando o governo do intelecto sobre a emoção em um contexto de saúde mental.",
+    "arquivo": "15_Tristeza_Paralisante_vs_Alegria_Expansiva.txt",
+    "titulo": "15) O Princípio: O Tanya estabelece que a tristeza paralisa, enquanto a alegria expande a mente. Quando a melancolia bate à porta, o intelecto deve deliberadamente injetar pensamentos de propósito e gratidão.\nAplicação Prática: Em um dia em que tudo parece dar errado e a vontade é ficar na cama, a mente recapitula racionalmente os bens que você possui e a missão do dia. Ela força uma mudança postural e o engajamento em uma boa ação (ajudar alguém), o que altera a química emocional do coração."
+  },
+  {
+    "sefirot_define": [],
+    "sefirot_expressa": [
+      "Daat",
+      "Gevurah"
+    ],
+    "temas": [
+      "Saude_Mental"
+    ],
+    "entidades": [],
+    "conceitos_estruturais": [
+      {
+        "conceito": "Dirá BeTachtonim",
+        "peso": 0,
+        "justificativa": "Não trata do objetivo da criação ou morada divina no material."
+      },
+      {
+        "conceito": "Moach Sholet Al HaLev",
+        "peso": 5,
+        "justificativa": "A mente racionaliza explicitamente sobre o coração amargurado, decidindo perdoar e liberar a mágoa em vez de ser dominada pelo ressentimento — exemplo direto do intelecto governando o sentimento."
+      },
+      {
+        "conceito": "Adon Olam",
+        "peso": 0,
+        "justificativa": "Não há referência à atuação Divina atemporal ou ao molde retórico Fonte-corpo-Fonte."
+      }
+    ],
+    "observacoes": "O trecho mostra a mente racional refreando e transformando o ressentimento do coração através da decisão consciente de perdoar, liberando a energia emocional para o crescimento pessoal.",
+    "arquivo": "18_Ressentimento_como_Veneno_Perdao.txt",
+    "titulo": "18) O Princípio: Guardar ressentimento é como tomar veneno esperando que o outro morra. A mente compreende que todos os seres humanos possuem falhas e que manter a mágoa prejudica a própria alma.\nAplicação Prática: Alguém o prejudicou no passado. O coração sente amargura. A mente raciocina: \"Ruminar essa dor só mantém essa pessoa no controle da minha paz mental. Escolho perdoar e liberar essa energia para focar no meu crescimento\"."
+  },
+  {
+    "sefirot_define": [],
+    "sefirot_expressa": [
+      "Daat",
+      "Gevurah"
+    ],
+    "temas": [
+      "Financas"
+    ],
+    "entidades": [],
+    "conceitos_estruturais": [
+      {
+        "conceito": "Dirá BeTachtonim",
+        "peso": 0,
+        "justificativa": "Não trata do objetivo da criação ou da morada divina no mundo material."
+      },
+      {
+        "conceito": "Moach Sholet Al HaLev",
+        "peso": 5,
+        "justificativa": "Descreve exatamente o mecanismo: a mente/intelecto deve suspender e isolar a reação emocional (pânico ou euforia) e analisar dados friamente antes de decidir, o núcleo do governo da mente sobre o sentimento."
+      },
+      {
+        "conceito": "Adon Olam",
+        "peso": 0,
+        "justificativa": "Não há referência à atuação divina atemporal ou ao molde retórico fonte-corpo-fonte."
+      }
+    ],
+    "observacoes": "O trecho aplica o princípio de que a mente deve suspender reações emocionais (pânico ou euforia) para analisar racionalmente decisões financeiras, ilustrando o governo do intelecto sobre o impulso.",
+    "arquivo": "22_Decisoes_Sob_Panico_ou_Euforia.txt",
+    "titulo": "22) O Princípio: Decisões tomadas sob euforia ou pânico emocional são quase sempre desastrosas. O intelecto deve isolar o ruído e analisar os dados.\nAplicação Prática: Diante de uma queda no mercado financeiro ou crise no negócio, o pânico manda vender tudo no prejuízo. A mente suspende a ação emocional, analisa os fundamentos de longo prazo e toma uma decisão calculada e fria."
+  },
+  {
+    "sefirot_define": [],
+    "sefirot_expressa": [
+      "Daat",
+      "Gevurah"
+    ],
+    "temas": [
+      "Saude_Mental"
+    ],
+    "entidades": [],
+    "conceitos_estruturais": [
+      {
+        "conceito": "Dirá BeTachtonim",
+        "peso": 0,
+        "justificativa": "Não trata do objetivo da Criação nem da morada divina no mundo material."
+      },
+      {
+        "conceito": "Moach Sholet Al HaLev",
+        "peso": 5,
+        "justificativa": "A mente calcula racionalmente as consequências (saúde, energia, lucidez) e se sobrepõe conscientemente ao impulso emocional de continuar assistindo séries, exemplo clássico da mente governando o sentimento."
+      },
+      {
+        "conceito": "Adon Olam",
+        "peso": 0,
+        "justificativa": "Não há referência à atuação Divina atemporal ou ao molde retórico Fonte-corpo-Fonte."
+      }
+    ],
+    "observacoes": "O trecho ilustra a mente exercendo julgamento e contenção racional sobre o impulso de procrastinar o sono, priorizando a saúde física como base para a energia e lucidez do dia seguinte.",
+    "arquivo": "23_Corpo_como_Ferramenta_da_Alma_Habitos.txt",
+    "titulo": "23) O Princípio: O corpo é a ferramenta da alma. A mente deve zelar pelo templo corporal, sobrepondo-se ao cansaço superficial ou aos maus hábitos.\nAplicação Prática: À noite, a vontade emocional é continuar assistindo a séries até de madrugada. A mente faz o cálculo da saúde e do dia seguinte: \"Se eu não desligar agora, amanhã minha energia e lucidez estarão comprometidas\". A mente desliga o aparelho e vai dormir."
+  },
+  {
+    "sefirot_define": [],
+    "sefirot_expressa": [
+      "Daat",
+      "Gevurah"
+    ],
+    "temas": [
+      "Autoestima"
+    ],
+    "entidades": [],
+    "conceitos_estruturais": [
+      {
+        "conceito": "Dirá BeTachtonim",
+        "peso": 0,
+        "justificativa": "Não trata do objetivo da criação ou morada Divina no mundo material."
+      },
+      {
+        "conceito": "Moach Sholet Al HaLev",
+        "peso": 5,
+        "justificativa": "Descreve exatamente o mecanismo de a mente filtrar e governar a reação emocional do ego (vaidade/humilhação), extraindo a verdade e descartando o impulso emocional."
+      },
+      {
+        "conceito": "Adon Olam",
+        "peso": 0,
+        "justificativa": "Nenhuma referência à atuação Divina atemporal ou ao molde retórico do hino."
+      }
+    ],
+    "observacoes": "O trecho mostra a mente racional filtrando e neutralizando as reações emocionais frágeis do ego (vaidade ou humilhação) diante de elogios ou críticas, extraindo a verdade objetiva e descartando a carga emocional.",
+    "arquivo": "24_Ego_Entre_Vaidade_e_Humilhacao.txt",
+    "titulo": "24) O Princípio: O ego é uma construção emocional frágil que flutua entre a vaidade excessiva (com elogios) e a humilhação (com críticas). A mente busca a verdade objetiva.\nAplicação Prática: Ao receber uma crítica severa, o ego quer se fechar ou atacar. A mente filtra: extrai o aprendizado real contido na crítica e descarta o veneno emocional, mantendo a estabilidade interior."
+  },
+  {
+    "sefirot_define": [],
+    "sefirot_expressa": [
+      "Daat"
+    ],
+    "temas": [
+      "Saude_Mental"
+    ],
+    "entidades": [],
+    "conceitos_estruturais": [
+      {
+        "conceito": "Dirá BeTachtonim",
+        "peso": 0,
+        "justificativa": "O trecho não trata do objetivo da criação ou da materialidade como morada divina."
+      },
+      {
+        "conceito": "Moach Sholet Al HaLev",
+        "peso": 5,
+        "justificativa": "O princípio central é literalmente a mente programando o coração antes que as emoções reajam aos estímulos do dia — a soberania racional matinal sobre o sentimento."
+      },
+      {
+        "conceito": "Adon Olam",
+        "peso": 0,
+        "justificativa": "Não há referência à atuação Divina atemporal ou ao molde retórico fonte-corpo-fonte."
+      }
+    ],
+    "observacoes": "O trecho prescreve uma prática matinal de contemplação (Hitbonenut) para que a mente estabeleça governança racional sobre as emoções antes que o dia as ative.",
+    "arquivo": "25_Manha_a_Mente_Programa_o_Coracao.txt",
+    "titulo": "25) O Princípio: O dia deve começar com a mente programando o coração, e não com o coração reagindo aos estímulos do dia.\nAplicação Prática: Nos primeiros minutos da manhã, antes de pegar o celular, a pessoa dedica 5 a 10 minutos para contemplar os valores fundamentais, a gratidão pela vida e as intenções do dia (Contemplação/Hitbonenut). Esse alinhamento racional matinal estabelece a soberania da mente sobre as emoções que surgirão ao longo da jornada."
+  }
+]
