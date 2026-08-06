@@ -31,6 +31,7 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from config import LLM_MODEL
 from backend.adam_kadmon import _dividir, classificar_com_vizinhos
+from backend.llm import chamar_llm
 from backend.openrouter_client import ErroOpenRouter, post_com_retry
 from grafo.schema import CONCEITOS_ESTRUTURAIS, expandir_por_grafo
 
@@ -54,12 +55,15 @@ NIVEL_PADRAO = 1
 NIVEIS = {
     1: {
         "nome": "Completo",
-        "max_tokens": 3000,
+        # 3000 -> 6000 (2026-08-05): medido que 3000 ainda truncava 2 de 3
+        # vezes num prompt de crise (reasoning tokens consumindo o orçamento
+        # antes do texto visível) — ver backend/llm.py.
+        "max_tokens": 6000,
         "instrucao": None,  # comportamento padrão já calibrado, sem instrução extra
     },
     2: {
         "nome": "Resumido",
-        "max_tokens": 1200,
+        "max_tokens": 3000,  # 1200 -> 3000 (2026-08-05), mesmo motivo do nível 1
         "instrucao": (
             "NÍVEL DE RESPOSTA SOLICITADO PARA ESTA CONSULTA: Resumido.\n"
             "Isto sobrepõe SÓ a extensão/estrutura das instruções acima — as regras de "
@@ -77,7 +81,7 @@ NIVEIS = {
     },
     3: {
         "nome": "Essência prática",
-        "max_tokens": 600,
+        "max_tokens": 1500,  # 600 -> 1500 (2026-08-05), mesmo motivo do nível 1
         "instrucao": (
             "NÍVEL DE RESPOSTA SOLICITADO PARA ESTA CONSULTA: Essência prática.\n"
             "Isto sobrepõe SÓ a extensão/estrutura das instruções acima — as regras de "
@@ -200,12 +204,7 @@ def gerar_resposta(pergunta: str, nivel: int = NIVEL_PADRAO) -> dict:
     classificacao, chunks_usados, relacoes, mensagens = _preparar_geracao(pergunta, nivel)
     max_tokens = NIVEIS.get(nivel, NIVEIS[NIVEL_PADRAO])["max_tokens"]
 
-    resp = post_com_retry(
-        "/chat/completions",
-        {"model": LLM_MODEL, "messages": mensagens, "max_tokens": max_tokens, "temperature": 0.4},
-        timeout=90,
-    )
-    resposta_texto = resp.json()["choices"][0]["message"]["content"].strip()
+    resposta_texto = chamar_llm(mensagens, max_tokens=max_tokens, temperature=0.4, model=LLM_MODEL, timeout=90)
 
     return {
         "pergunta": pergunta,

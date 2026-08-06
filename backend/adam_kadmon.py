@@ -22,7 +22,7 @@ import chromadb
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from config import CHROMA_DIR, LLM_MODEL
-from backend.openrouter_client import post_com_retry
+from backend.llm import chamar_llm
 from pipeline.vetorizar import NOME_COLECAO, embed_lote
 
 N_CANDIDATOS_AMPLO = 30
@@ -67,14 +67,10 @@ def _traduzir_para_ingles(pergunta: str) -> str:
     chunk correto na posição 0; em português, na posição 132 — ver
     calibração de 2026-07-24). Traduzir a pergunta e buscar nos dois
     idiomas corrige isso sem precisar reprocessar o corpus inteiro."""
-    resp = post_com_retry(
-        "/chat/completions",
-        {"model": LLM_MODEL, "temperature": 0, "max_tokens": 200,
-         "messages": [{"role": "user", "content":
-             f"Traduza para o inglês, só a tradução, nada mais:\n\n{pergunta}"}]},
-        timeout=30,
+    return chamar_llm(
+        [{"role": "user", "content": f"Traduza para o inglês, só a tradução, nada mais:\n\n{pergunta}"}],
+        max_tokens=1000, temperature=0, model=LLM_MODEL, timeout=30,
     )
-    return resp.json()["choices"][0]["message"]["content"].strip()
 
 
 def _buscar_vizinhos(pergunta: str, n: int) -> list[dict]:
@@ -214,13 +210,10 @@ def etapa_b(pergunta: str, candidatos: dict[str, str]) -> dict:
     definicoes = "\n\n".join(f"[{nome}]\n{texto}" for nome, texto in candidatos.items())
     prompt = PROMPT_ETAPA_B.format(pergunta=pergunta, definicoes=definicoes)
 
-    resp = post_com_retry(
-        "/chat/completions",
-        {"model": LLM_MODEL, "messages": [{"role": "user", "content": prompt}],
-         "max_tokens": 400, "temperature": 0},
-        timeout=60,
+    conteudo = chamar_llm(
+        [{"role": "user", "content": prompt}],
+        max_tokens=1500, temperature=0, model=LLM_MODEL, timeout=60,
     )
-    conteudo = resp.json()["choices"][0]["message"]["content"].strip()
     conteudo = conteudo.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
     try:
         return json.loads(conteudo)
