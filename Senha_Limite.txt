@@ -1,0 +1,18 @@
+Resumo do que foi feito:
+1. Senha de acesso: gate simples antes de mostrar qualquer parte do chat, comparando contra st.secrets["senha_acesso"] — a senha nunca fica no código.
+2. Limite de perguntas: MAX_PERGUNTAS_POR_SESSAO = 20 (ajustável), bloqueia antes de chamar a API (não gasta nada ao recusar).
+3. Testado de verdade no navegador (Playwright): bloqueio sem senha, rejeição de senha errada, liberação com a certa, e bloqueio da pergunta que excede o limite — tudo confirmado.
+
+O que falta você fazer (não consigo fazer por você):
+1. Definir a senha real localmente: editar /home/m/GraphRAG/MENTOR/.streamlit/secrets.toml (já criado com uma senha de teste "teste123" — troque pelo valor real).
+2. Configurar essa mesma senha no Streamlit Cloud: se o MENTOR for deployado lá, vá em Settings → Secrets do app e adicione senha_acesso = "sua senha aqui".
+
+Se quiser, posso ajustar o número 20 de perguntas por sessão, ou também portar o teto de custo diário (backend/limites.py) que existe no MASHPIA — o MENTOR ainda não tem essa camada, só o limite por sessão.
+
+
+ Onde fica MAX_PERGUNTAS_POR_SESSAO?  -> /home/m/GraphRAG/MENTOR/interface/app.py, linha 24.
+ Abri o app no Streamlit e não aceitou a senha "teste123" -> Sobre a senha: isso é esperado se você abriu o app no Streamlit Cloud (não localmente). O arquivo .streamlit/secrets.toml com senha_acesso = "teste123" que criei é só local, nesta máquina — ele está no .gitignore de propósito (segredos nunca vão pro git), então nunca foi enviado pro GitHub nem chegou no Streamlit Cloud. Lá, st.secrets.get("senha_acesso") está retornando None, e nenhuma senha bate com isso.
+
+Pra resolver: no painel do Streamlit Cloud, abra o app do MENTOR → Settings → Secrets → adicione:
+senha_acesso = "teste123"
+(ou já coloque a senha definitiva que você quiser usar, em vez de "teste123"). Salve — o app reinicia sozinho e passa a aceitar essa senha.

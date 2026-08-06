@@ -1,0 +1,6 @@
+O programa que vc faz tem direitos autorais?
+Não sou advogado, então isso não é aconselhamento jurídico definitivo, mas alguns pontos práticos:
+
+1. Pelos termos da Anthropic: a saída que a Claude gera (código, texto) é atribuída a você, o usuário — você é o titular do que sai daqui, não a Anthropic.
+2. Direito autoral em si é mais complicado: em vários países (inclusive posição do escritório de direitos autorais dos EUA), uma obra gerada puramente por IA, sem autoria humana real, pode não ser protegível por direito autoral. Mas esse não é bem o seu caso — no MASHPIA/MENTOR você tomou praticamente todas as decisões substantivas: definiu a ontologia das Sefirot, curou e aprovou cada documento do corpus, decidiu a arquitetura (GraphRAG em vez de RAG simples), revisou e corrigiu classificações, ajustou terminologia, etc. Esse nível de direção/curadoria humana real é justamente o que costuma sustentar autoria humana protegível — o código e o corpus carregam decisões suas, não são só "pedi e saiu pronto".
+3. Para uma resposta definitiva, principalmente se pensar em comercializar ou formalizar isso, vale consultar um advogado especializado em propriedade intelectual — a resposta específica muda conforme o país (e você trabalha em português, então provavelmente quer a legislação brasileira, que pode tratar isso de forma diferente dos EUA).
