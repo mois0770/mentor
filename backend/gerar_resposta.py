@@ -31,6 +31,7 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from config import LLM_MODEL
 from backend.adam_kadmon import _dividir, classificar_com_vizinhos
+from backend.limites import registrar_custo
 from backend.llm import chamar_llm
 from backend.openrouter_client import ErroOpenRouter, post_com_retry
 from grafo.schema import CONCEITOS_ESTRUTURAIS, expandir_por_grafo
@@ -231,10 +232,15 @@ def gerar_resposta_stream(pergunta: str, nivel: int = NIVEL_PADRAO):
     # e produziria uma resposta diferente da que o usuário já viu em parte)
     # — em vez de estourar exceção dentro do gerador (que quebraria
     # st.write_stream sem aviso), avisa com uma nota curta.
+    # stream_options.include_usage: sem isso, a resposta em streaming não
+    # inclui usage.cost em nenhum evento — post_com_retry só registra custo
+    # pra chamadas não-streaming (achado real 2026-08-07: geração via
+    # streaming não registrava NADA em data/uso_diario.json, só a
+    # classificação/tradução antes dela, subestimando o custo real).
     resp = post_com_retry(
         "/chat/completions",
         {"model": LLM_MODEL, "messages": mensagens, "max_tokens": max_tokens,
-         "temperature": 0.4, "stream": True},
+         "temperature": 0.4, "stream": True, "stream_options": {"include_usage": True}},
         timeout=90,
         stream=True,
     )
@@ -255,7 +261,11 @@ def gerar_resposta_stream(pergunta: str, nivel: int = NIVEL_PADRAO):
                         obj = json.loads(dado)
                     except json.JSONDecodeError:
                         continue
-                    delta = obj.get("choices", [{}])[0].get("delta", {})
+                    usage = obj.get("usage")
+                    if usage:
+                        registrar_custo(usage.get("cost", 0))
+                    escolhas = obj.get("choices") or [{}]
+                    delta = escolhas[0].get("delta", {})
                     pedaco = delta.get("content")
                     if pedaco:
                         yield pedaco

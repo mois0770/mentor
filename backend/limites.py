@@ -29,6 +29,15 @@ def _carregar_estado() -> dict:
     if _ARQUIVO_USO.exists():
         estado = json.loads(_ARQUIVO_USO.read_text(encoding="utf-8"))
         if estado.get("data") == hoje:
+            # achado real (2026-08-07): edição manual do arquivo deixou
+            # custo_acumulado_usd como string ("0.00") em vez de número,
+            # quebrando o "+" em registrar_custo com TypeError. Coagir pra
+            # float aqui protege contra isso sem precisar confiar que quem
+            # editar o arquivo à mão sempre acerte o tipo JSON.
+            try:
+                estado["custo_acumulado_usd"] = float(estado.get("custo_acumulado_usd", 0.0))
+            except (TypeError, ValueError):
+                estado["custo_acumulado_usd"] = 0.0
             return estado
     return {"data": hoje, "custo_acumulado_usd": 0.0}
 
