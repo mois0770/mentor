@@ -10,6 +10,7 @@ import time
 import requests
 
 from config import OPENROUTER_BASE_URL, get_openrouter_key
+from backend.limites import registrar_custo
 
 TENTATIVAS_PADRAO = 3
 
@@ -59,6 +60,14 @@ def post_com_retry(caminho: str, corpo: dict, timeout: int,
             raise ErroOpenRouter(
                 f"Erro da OpenRouter ({resp.status_code}): {resp.text[:200]}"
             ) from e
+
+        if not stream:
+            try:
+                custo = resp.json().get("usage", {}).get("cost", 0)
+            except (ValueError, KeyError):
+                custo = 0
+            if custo:
+                registrar_custo(custo)
 
         return resp
 
