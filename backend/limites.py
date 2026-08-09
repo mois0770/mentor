@@ -70,3 +70,75 @@ def registrar_custo(usd: float) -> None:
     estado["custo_acumulado_usd"] = estado.get("custo_acumulado_usd", 0.0) + usd
     estado["ultima_atualizacao"] = datetime.now(timezone.utc).isoformat()
     _salvar_estado(estado)
+
+
+# --- Teto de perguntas por usuário/dia (2026-08-09) -------------------------
+# Diferente de MAX_PERGUNTAS_POR_SESSAO (que vivia em st.session_state e
+# resetava a cada recarregar de página — não servia como teto comercial de
+# verdade, dava pra contornar só recarregando) — este teto é por IDENTIDADE
+# do usuário (uma senha por assinante, ver interface/app.py) e persiste em
+# disco entre sessões, resetando por data corrida, não por sessão.
+
+MAX_PERGUNTAS_POR_USUARIO_DIA = 5
+
+_ARQUIVO_PERGUNTAS = DATA_DIR / "perguntas_por_usuario.json"
+
+
+class LimiteDiarioAtingido(Exception):
+    """Levantada quando um usuário já usou suas MAX_PERGUNTAS_POR_USUARIO_DIA
+    perguntas de hoje."""
+
+
+def _carregar_perguntas() -> dict:
+    if _ARQUIVO_PERGUNTAS.exists():
+        try:
+            return json.loads(_ARQUIVO_PERGUNTAS.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, ValueError):
+            return {}
+    return {}
+
+
+def _salvar_perguntas(dados: dict) -> None:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    _ARQUIVO_PERGUNTAS.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def perguntas_hoje(usuario_id: str) -> int:
+    hoje = date.today().isoformat()
+    registro = _carregar_perguntas().get(usuario_id, {})
+    if registro.get("data") != hoje:
+        return 0
+    try:
+        return int(registro.get("perguntas", 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def limite_diario_atingido(usuario_id: str) -> bool:
+    return perguntas_hoje(usuario_id) >= MAX_PERGUNTAS_POR_USUARIO_DIA
+
+
+def verificar_limite_diario(usuario_id: str) -> None:
+    """Chamar ANTES de processar uma pergunta nova — levanta
+    LimiteDiarioAtingido se o usuário já bateu o teto de hoje, pra recusar
+    ANTES de gastar com a chamada à OpenRouter, não depois."""
+    if limite_diario_atingido(usuario_id):
+        raise LimiteDiarioAtingido(
+            f"Você atingiu o limite de {MAX_PERGUNTAS_POR_USUARIO_DIA} perguntas "
+            "de hoje. Volte amanhã para continuar."
+        )
+
+
+def registrar_pergunta(usuario_id: str) -> None:
+    """Chamar depois de uma pergunta processada com sucesso — soma 1 ao
+    contador de hoje do usuário (zera sozinho se o registro salvo for de um
+    dia anterior)."""
+    hoje = date.today().isoformat()
+    dados = _carregar_perguntas()
+    registro = dados.get(usuario_id, {})
+    if registro.get("data") != hoje:
+        registro = {"data": hoje, "perguntas": 0}
+    registro["perguntas"] = int(registro.get("perguntas", 0)) + 1
+    registro["ultima_pergunta"] = datetime.now(timezone.utc).isoformat()
+    dados[usuario_id] = registro
+    _salvar_perguntas(dados)

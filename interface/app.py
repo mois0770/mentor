@@ -14,30 +14,44 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from backend.feedback import salvar_feedback
 from backend.gerar_resposta import NIVEIS, gerar_resposta_stream
+from backend.limites import (
+    MAX_PERGUNTAS_POR_USUARIO_DIA,
+    LimiteDiarioAtingido,
+    perguntas_hoje,
+    registrar_pergunta,
+    verificar_limite_diario,
+)
 from backend.openrouter_client import ErroOpenRouter
 
 st.set_page_config(page_title="Mentor", page_icon="✡", layout="wide")
 
-# Limite de perguntas por sessão de navegador — reseta se a página for
-# recarregada (não é um teto de custo global, só evita uma sessão só
-# martelando perguntas sem controle).
-MAX_PERGUNTAS_POR_SESSAO = 20
-
 
 def _verificar_senha() -> bool:
-    """Gate de acesso por senha única antes de mostrar qualquer parte do
-    chat. Senha vem de st.secrets (nunca hard-coded aqui) — configurar em
-    `.streamlit/secrets.toml` localmente (gitignored) e nas Secrets do app
-    no painel do Streamlit Cloud, chave `senha_acesso`."""
-    if st.session_state.get("autenticado"):
+    """Gate de acesso por senha — uma senha POR ASSINANTE (2026-08-09,
+    antes era uma senha única compartilhada), pra cada usuário ter uma
+    identidade própria e o teto de MAX_PERGUNTAS_POR_USUARIO_DIA valer de
+    verdade por pessoa, não só por sessão de navegador (que dava pra
+    contornar recarregando a página).
+
+    Configurar em `.streamlit/secrets.toml` localmente (gitignored) e nas
+    Secrets do app no painel do Streamlit Cloud, uma tabela [usuarios] com
+    um id -> senha por assinante:
+
+        [usuarios]
+        fulano = "senha-do-fulano"
+        beltrana = "senha-da-beltrana"
+    """
+    if st.session_state.get("usuario_id"):
         return True
 
     st.title("Mentor")
     st.caption("Acesso restrito — informe a senha para continuar.")
     senha = st.text_input("Senha de acesso", type="password", key="senha_input")
     if senha:
-        if senha == st.secrets.get("senha_acesso"):
-            st.session_state["autenticado"] = True
+        usuarios = st.secrets.get("usuarios", {})
+        usuario_id = next((uid for uid, s in usuarios.items() if s == senha), None)
+        if usuario_id:
+            st.session_state["usuario_id"] = usuario_id
             st.rerun()
         else:
             st.error("Senha incorreta.")
@@ -46,6 +60,8 @@ def _verificar_senha() -> bool:
 
 if not _verificar_senha():
     st.stop()
+
+usuario_id = st.session_state["usuario_id"]
 
 # Ordenado por número de nível (1, 2, 3) para o radio aparecer nessa ordem.
 NIVEL_NOMES_PARA_NUMERO = {v["nome"]: k for k, v in sorted(NIVEIS.items())}
@@ -137,6 +153,9 @@ div.st-key-caixa_limpar {
 
 with st.sidebar:
     st.markdown(ESPACAMENTO_CSS, unsafe_allow_html=True)
+    st.caption(
+        f"Perguntas hoje: {perguntas_hoje(usuario_id)}/{MAX_PERGUNTAS_POR_USUARIO_DIA}"
+    )
     st.markdown(
         f"<div style='font-size:0.8rem; line-height:1.35;'>{AVISO_HTML}</div>",
         unsafe_allow_html=True,
@@ -233,13 +252,11 @@ if pergunta:
     with st.chat_message("user"):
         st.markdown(pergunta)
     with st.chat_message("assistant"):
-        if st.session_state.get("perguntas_nesta_sessao", 0) >= MAX_PERGUNTAS_POR_SESSAO:
-            st.error(
-                f"Você atingiu o limite de {MAX_PERGUNTAS_POR_SESSAO} perguntas nesta "
-                "sessão. Recarregue a página para começar uma nova sessão."
-            )
+        try:
+            verificar_limite_diario(usuario_id)
+        except LimiteDiarioAtingido as e:
+            st.error(str(e))
             st.stop()
-        st.session_state["perguntas_nesta_sessao"] = st.session_state.get("perguntas_nesta_sessao", 0) + 1
         try:
             with st.spinner("Consultando as Sefirot..."):
                 classificacao, chunks_usados, relacoes_estruturais, gerador = gerar_resposta_stream(pergunta, nivel=nivel)
@@ -261,6 +278,9 @@ if pergunta:
         except ErroOpenRouter as e:
             st.error(f"Não consegui gerar uma resposta agora: {e}")
             st.stop()
+        # Só registra a pergunta pro teto diário DEPOIS de gerar com sucesso
+        # — uma falha da OpenRouter não deveria consumir a cota do usuário.
+        registrar_pergunta(usuario_id)
     st.session_state.historico.append({
         "pergunta": pergunta,
         "resposta": resposta_texto,
@@ -269,3 +289,8 @@ if pergunta:
         "relacoes_estruturais": relacoes_estruturais,
         "nivel_nome": nivel_nome,
     })
+    # Sem isso, a sidebar (renderizada ANTES deste bloco no script) mostra
+    # o contador de "perguntas hoje" de uma rodada atrás — achado real
+    # testando localmente (2026-08-09): o arquivo em disco já tinha o
+    # número certo, só a tela ficava defasada até a próxima interação.
+    st.rerun()
