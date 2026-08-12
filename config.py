@@ -34,6 +34,80 @@ def get_openrouter_key() -> str:
     )
 
 
+def get_supabase_config() -> tuple[str, str] | None:
+    """Mesma cadeia de fallback de get_openrouter_key(). Retorna (url, chave
+    service_role) ou None se não configurado — quem chama decide o que fazer
+    (backend/limites.py cai de volta pro arquivo local nesse caso, pra não
+    quebrar uso local/scripts sem exigir conta no Supabase). Projeto Supabase
+    separado do Mashpia — mesma conta, projeto diferente."""
+    url = os.environ.get("SUPABASE_URL")
+    chave = os.environ.get("SUPABASE_SERVICE_KEY")
+    if url and chave:
+        return url, chave
+
+    try:
+        import streamlit as st
+        if "SUPABASE_URL" in st.secrets and "SUPABASE_SERVICE_KEY" in st.secrets:
+            return st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_SERVICE_KEY"]
+    except Exception:
+        pass
+
+    _arquivo = BASE_DIR / "Supabase_Key.txt"
+    if _arquivo.exists():
+        linhas = _arquivo.read_text().strip().splitlines()
+        if len(linhas) >= 2:
+            return linhas[0].strip(), linhas[1].strip()
+
+    return None
+
+
+def get_qdrant_config() -> tuple[str, str] | None:
+    """Mesmo padrão de get_supabase_config(). Retorna (url, chave) ou None se
+    não configurado — pipeline/vetorizar.py cai de volta pro ChromaDB local
+    nesse caso. Reaproveita o MESMO cluster Qdrant do Mashpia (coleção
+    separada, mentor_chunks) — decisão explícita do usuário, 2026-08-12."""
+    url = os.environ.get("QDRANT_URL")
+    chave = os.environ.get("QDRANT_API_KEY")
+    if url and chave:
+        return url, chave
+
+    try:
+        import streamlit as st
+        if "QDRANT_URL" in st.secrets and "QDRANT_API_KEY" in st.secrets:
+            return st.secrets["QDRANT_URL"], st.secrets["QDRANT_API_KEY"]
+    except Exception:
+        pass
+
+    _arquivo = BASE_DIR / "Qdrant_Key.txt"
+    if _arquivo.exists():
+        linhas = _arquivo.read_text().strip().splitlines()
+        if len(linhas) >= 2:
+            return linhas[0].strip(), linhas[1].strip()
+
+    return None
+
+
+def get_sentry_dsn() -> str | None:
+    """Mesmo padrão dos outros. DSN do projeto Sentry do Mentor (organização
+    compartilhada com o Mashpia, projeto separado)."""
+    dsn = os.environ.get("SENTRY_DSN")
+    if dsn:
+        return dsn
+
+    try:
+        import streamlit as st
+        if "SENTRY_DSN" in st.secrets:
+            return st.secrets["SENTRY_DSN"]
+    except Exception:
+        pass
+
+    _arquivo = BASE_DIR / "Sentry_Dsn.txt"
+    if _arquivo.exists():
+        return _arquivo.read_text().strip()
+
+    return None
+
+
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
 # Modelo de embedding multilíngue — ver seção 11.3 do documento de arquitetura.

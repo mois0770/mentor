@@ -8,6 +8,7 @@ interface decidir como mostrar ao usuário."""
 import time
 
 import requests
+import sentry_sdk
 
 from config import OPENROUTER_BASE_URL, get_openrouter_key
 from backend.limites import registrar_custo
@@ -67,7 +68,14 @@ def post_com_retry(caminho: str, corpo: dict, timeout: int,
             except (ValueError, KeyError):
                 custo = 0
             if custo:
-                registrar_custo(custo)
+                try:
+                    registrar_custo(custo)
+                except requests.RequestException as e:
+                    # Registro de custo é best-effort — uma falha aqui (ex.: chave do
+                    # Supabase inválida/rotacionada) não pode derrubar uma resposta que
+                    # já chegou certinha da OpenRouter.
+                    sentry_sdk.capture_exception(e)
+                    print(f"[aviso] falha ao registrar custo (resposta segue normalmente): {e}")
 
         return resp
 

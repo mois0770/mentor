@@ -1,39 +1,65 @@
-"""Registro de custo real de uso — mesmo padrão já usado no Mashpia e no
-TALMUD_IA. Por ora só grava (pedido do usuário, 2026-08-06): registrar_custo
-é chamado a cada resposta bem-sucedida da OpenRouter, mas nada aqui bloqueia
-uso — verificar_teto()/TetoDeCustoAtingido existem prontos pra quando/se
-formos ligar um teto de verdade, mas não são chamados em lugar nenhum ainda.
+"""Proteção de custo para uso público do app — teto de gasto diário na chave
+da OpenRouter. Antes desta camada, qualquer pessoa com o link do app
+consumia a chave pessoal do usuário sem limite nenhum (cada pergunta faz 3+
+chamadas: tradução, classificação, geração).
 
 A OpenRouter devolve o custo real em dólar de cada chamada (`usage.cost` na
-resposta) — o registro usa esse valor real, não estimado por token.
+resposta) — o teto é rastreado com esse valor real, não estimado por token.
+
+Migração 2026-08-12: portado do padrão já validado no Mashpia — Supabase
+como backend principal (achado real, 2026-08-10: arquivo local não
+sobrevive a reboot/redeploy no Streamlit Community Cloud), com fallback pro
+arquivo local quando Supabase não está configurado (dev local, scripts como
+medir_tokens.py).
 """
 
 import json
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from config import DATA_DIR
+import requests
+import sentry_sdk
+
+from config import DATA_DIR, get_supabase_config
 
 TETO_CUSTO_DIARIO_USD = 5.0
 
 _ARQUIVO_USO = DATA_DIR / "uso_diario.json"
+_TABELA_SUPABASE = "uso_diario"
 
 
 class TetoDeCustoAtingido(Exception):
-    """Não usada ainda (só registro por enquanto) — pronta pra quando um
-    teto de verdade for ligado via verificar_teto()."""
+    """Levantada quando o gasto acumulado do dia já bateu o teto —
+    interrompe ANTES de gastar mais, não depois."""
+
+
+def _supabase_headers(chave: str) -> dict:
+    return {"apikey": chave, "Authorization": f"Bearer {chave}", "Content-Type": "application/json"}
 
 
 def _carregar_estado() -> dict:
+    """Lê do Supabase quando configurado. Sem Supabase configurado (dev
+    local, scripts), cai no arquivo local — mesmo comportamento de antes."""
     hoje = date.today().isoformat()
+    config_supabase = get_supabase_config()
+
+    if config_supabase:
+        url, chave = config_supabase
+        resp = requests.get(
+            f"{url}/rest/v1/{_TABELA_SUPABASE}",
+            headers=_supabase_headers(chave),
+            params={"data": f"eq.{hoje}", "select": "custo_acumulado_usd"},
+            timeout=10,
+        )
+        resp.raise_for_status()
+        linhas = resp.json()
+        if linhas:
+            return {"data": hoje, "custo_acumulado_usd": float(linhas[0]["custo_acumulado_usd"])}
+        return {"data": hoje, "custo_acumulado_usd": 0.0}
+
     if _ARQUIVO_USO.exists():
         estado = json.loads(_ARQUIVO_USO.read_text(encoding="utf-8"))
         if estado.get("data") == hoje:
-            # achado real (2026-08-07): edição manual do arquivo deixou
-            # custo_acumulado_usd como string ("0.00") em vez de número,
-            # quebrando o "+" em registrar_custo com TypeError. Coagir pra
-            # float aqui protege contra isso sem precisar confiar que quem
-            # editar o arquivo à mão sempre acerte o tipo JSON.
             try:
                 estado["custo_acumulado_usd"] = float(estado.get("custo_acumulado_usd", 0.0))
             except (TypeError, ValueError):
@@ -43,6 +69,26 @@ def _carregar_estado() -> dict:
 
 
 def _salvar_estado(estado: dict) -> None:
+    config_supabase = get_supabase_config()
+
+    if config_supabase:
+        url, chave = config_supabase
+        headers = _supabase_headers(chave)
+        headers["Prefer"] = "resolution=merge-duplicates"
+        resp = requests.post(
+            f"{url}/rest/v1/{_TABELA_SUPABASE}",
+            headers=headers,
+            params={"on_conflict": "data"},
+            json={
+                "data": estado["data"],
+                "custo_acumulado_usd": estado["custo_acumulado_usd"],
+                "ultima_atualizacao": datetime.now(timezone.utc).isoformat(),
+            },
+            timeout=10,
+        )
+        resp.raise_for_status()
+        return
+
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     _ARQUIVO_USO.write_text(json.dumps(estado, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -56,7 +102,23 @@ def teto_atingido() -> bool:
 
 
 def verificar_teto() -> None:
-    if teto_atingido():
+    """Chamar ANTES de iniciar uma pergunta nova (antes de qualquer chamada
+    à OpenRouter) — levanta TetoDeCustoAtingido se já bateu o teto.
+
+    Diferente de registrar_custo() (best-effort, nunca derruba uma resposta
+    já paga): aqui, se não der pra consultar o Supabase (ex.: chave
+    rotacionada, instabilidade), a checagem falha FECHADA — bloqueia a
+    pergunta em vez de deixar passar sem nenhum controle de custo."""
+    try:
+        atingido = teto_atingido()
+    except requests.RequestException as e:
+        sentry_sdk.capture_exception(e)
+        raise TetoDeCustoAtingido(
+            "Não foi possível verificar o limite de uso agora (instabilidade temporária). "
+            "Tente novamente em alguns instantes."
+        ) from e
+
+    if atingido:
         raise TetoDeCustoAtingido(
             f"O limite diário de uso deste app (US$ {TETO_CUSTO_DIARIO_USD:.2f}) já foi "
             "atingido. Volte amanhã ou entre em contato com o responsável pelo projeto."
@@ -64,6 +126,8 @@ def verificar_teto() -> None:
 
 
 def registrar_custo(usd: float) -> None:
+    """Soma ao acumulado do dia — chamado depois de CADA chamada bem-sucedida
+    à OpenRouter."""
     if not usd:
         return
     estado = _carregar_estado()
@@ -72,24 +136,26 @@ def registrar_custo(usd: float) -> None:
     _salvar_estado(estado)
 
 
-# --- Teto de perguntas por usuário/dia (2026-08-09) -------------------------
-# Diferente de MAX_PERGUNTAS_POR_SESSAO (que vivia em st.session_state e
-# resetava a cada recarregar de página — não servia como teto comercial de
-# verdade, dava pra contornar só recarregando) — este teto é por IDENTIDADE
-# do usuário (uma senha por assinante, ver interface/app.py) e persiste em
-# disco entre sessões, resetando por data corrida, não por sessão.
+# --- Teto de perguntas por usuário/dia (2026-08-09, migrado pro Supabase
+# em 2026-08-12) -------------------------------------------------------------
+# Diferente de um limite de sessão (session_state do Streamlit, resetável
+# recarregando a página) — este teto é por IDENTIDADE do usuário (uma senha
+# por assinante, ver interface/app.py::_verificar_senha) e persiste entre
+# sessões, resetando por data corrida, não por sessão.
 
 MAX_PERGUNTAS_POR_USUARIO_DIA = 5
 
 _ARQUIVO_PERGUNTAS = DATA_DIR / "perguntas_por_usuario.json"
+_TABELA_SUPABASE_PERGUNTAS = "perguntas_por_usuario"
 
 
 class LimiteDiarioAtingido(Exception):
     """Levantada quando um usuário já usou suas MAX_PERGUNTAS_POR_USUARIO_DIA
-    perguntas de hoje."""
+    perguntas de hoje (ou quando não foi possível verificar — mesma política
+    de falha fechada de verificar_teto())."""
 
 
-def _carregar_perguntas() -> dict:
+def _carregar_perguntas_arquivo() -> dict:
     if _ARQUIVO_PERGUNTAS.exists():
         try:
             return json.loads(_ARQUIVO_PERGUNTAS.read_text(encoding="utf-8"))
@@ -98,14 +164,28 @@ def _carregar_perguntas() -> dict:
     return {}
 
 
-def _salvar_perguntas(dados: dict) -> None:
+def _salvar_perguntas_arquivo(dados: dict) -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     _ARQUIVO_PERGUNTAS.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def perguntas_hoje(usuario_id: str) -> int:
     hoje = date.today().isoformat()
-    registro = _carregar_perguntas().get(usuario_id, {})
+    config_supabase = get_supabase_config()
+
+    if config_supabase:
+        url, chave = config_supabase
+        resp = requests.get(
+            f"{url}/rest/v1/{_TABELA_SUPABASE_PERGUNTAS}",
+            headers=_supabase_headers(chave),
+            params={"usuario_id": f"eq.{usuario_id}", "data": f"eq.{hoje}", "select": "perguntas"},
+            timeout=10,
+        )
+        resp.raise_for_status()
+        linhas = resp.json()
+        return int(linhas[0]["perguntas"]) if linhas else 0
+
+    registro = _carregar_perguntas_arquivo().get(usuario_id, {})
     if registro.get("data") != hoje:
         return 0
     try:
@@ -119,26 +199,61 @@ def limite_diario_atingido(usuario_id: str) -> bool:
 
 
 def verificar_limite_diario(usuario_id: str) -> None:
-    """Chamar ANTES de processar uma pergunta nova — levanta
-    LimiteDiarioAtingido se o usuário já bateu o teto de hoje, pra recusar
-    ANTES de gastar com a chamada à OpenRouter, não depois."""
-    if limite_diario_atingido(usuario_id):
+    """Chamar ANTES de processar uma pergunta nova — mesma política de falha
+    fechada de verificar_teto()."""
+    try:
+        atingido = limite_diario_atingido(usuario_id)
+    except requests.RequestException as e:
+        sentry_sdk.capture_exception(e)
         raise LimiteDiarioAtingido(
-            f"Você atingiu o limite de {MAX_PERGUNTAS_POR_USUARIO_DIA} perguntas "
-            "de hoje. Volte amanhã para continuar."
+            "Não foi possível verificar seu limite de perguntas agora (instabilidade "
+            "temporária). Tente novamente em alguns instantes."
+        ) from e
+
+    if atingido:
+        raise LimiteDiarioAtingido(
+            f"Você atingiu o limite de {MAX_PERGUNTAS_POR_USUARIO_DIA} perguntas de hoje. "
+            "Volte amanhã para continuar."
         )
 
 
 def registrar_pergunta(usuario_id: str) -> None:
     """Chamar depois de uma pergunta processada com sucesso — soma 1 ao
-    contador de hoje do usuário (zera sozinho se o registro salvo for de um
-    dia anterior)."""
+    contador de hoje do usuário. Best-effort (mesma política de
+    registrar_custo(): não pode derrubar uma resposta que já chegou certinha
+    por causa de uma falha aqui)."""
     hoje = date.today().isoformat()
-    dados = _carregar_perguntas()
+    config_supabase = get_supabase_config()
+
+    if config_supabase:
+        url, chave = config_supabase
+        try:
+            atual = perguntas_hoje(usuario_id)
+            headers = _supabase_headers(chave)
+            headers["Prefer"] = "resolution=merge-duplicates"
+            resp = requests.post(
+                f"{url}/rest/v1/{_TABELA_SUPABASE_PERGUNTAS}",
+                headers=headers,
+                params={"on_conflict": "usuario_id,data"},
+                json={
+                    "usuario_id": usuario_id,
+                    "data": hoje,
+                    "perguntas": atual + 1,
+                    "ultima_pergunta": datetime.now(timezone.utc).isoformat(),
+                },
+                timeout=10,
+            )
+            resp.raise_for_status()
+        except requests.RequestException as e:
+            sentry_sdk.capture_exception(e)
+            print(f"[aviso] falha ao registrar pergunta (resposta segue normalmente): {e}")
+        return
+
+    dados = _carregar_perguntas_arquivo()
     registro = dados.get(usuario_id, {})
     if registro.get("data") != hoje:
         registro = {"data": hoje, "perguntas": 0}
     registro["perguntas"] = int(registro.get("perguntas", 0)) + 1
     registro["ultima_pergunta"] = datetime.now(timezone.utc).isoformat()
     dados[usuario_id] = registro
-    _salvar_perguntas(dados)
+    _salvar_perguntas_arquivo(dados)

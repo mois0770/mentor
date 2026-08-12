@@ -27,11 +27,12 @@ import sys
 from pathlib import Path
 
 import requests
+import sentry_sdk
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from config import LLM_MODEL
 from backend.adam_kadmon import _dividir, classificar_com_vizinhos
-from backend.limites import registrar_custo
+from backend.limites import registrar_custo, verificar_teto
 from backend.llm import chamar_llm
 from backend.openrouter_client import ErroOpenRouter, post_com_retry
 from grafo.schema import CONCEITOS_ESTRUTURAIS, expandir_por_grafo
@@ -181,7 +182,13 @@ def _montar_contexto(classificacao: dict, chunks: list[dict], relacoes: dict) ->
 def _preparar_geracao(pergunta: str, nivel: int) -> tuple[dict, list[dict], dict, list[dict]]:
     """Classifica e recupera os chunks — parte compartilhada entre a geração
     normal e a de streaming. Retorna (classificacao, chunks_usados,
-    relacoes_estruturais, mensagens_para_o_llm)."""
+    relacoes_estruturais, mensagens_para_o_llm).
+
+    2026-08-12: verificar_teto() passou a ser chamado de verdade (existia
+    desde 2026-08-06 mas nunca era invocado — teto de custo global só
+    registrava, não bloqueava) — nivelando com o Mashpia, que já aplica
+    esse controle."""
+    verificar_teto()
     classificacao, vizinhos = classificar_com_vizinhos(pergunta)
     relacoes = expandir_por_grafo(classificacao["sefirot"])
 
@@ -263,7 +270,13 @@ def gerar_resposta_stream(pergunta: str, nivel: int = NIVEL_PADRAO):
                         continue
                     usage = obj.get("usage")
                     if usage:
-                        registrar_custo(usage.get("cost", 0))
+                        try:
+                            registrar_custo(usage.get("cost", 0))
+                        except requests.RequestException as e:
+                            # Best-effort — não pode quebrar o streaming da resposta que
+                            # o usuário já está lendo.
+                            sentry_sdk.capture_exception(e)
+                            print(f"[aviso] falha ao registrar custo (streaming segue normalmente): {e}")
                     escolhas = obj.get("choices") or [{}]
                     delta = escolhas[0].get("delta", {})
                     pedaco = delta.get("content")

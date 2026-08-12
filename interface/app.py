@@ -9,29 +9,46 @@ via HTTP, dá pra trocar por chamadas requests ao servidor uvicorn depois.
 import sys
 from pathlib import Path
 
+import sentry_sdk
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from backend.cadastro import CadastroIndisponivel, UsuarioJaExiste, criar_conta, verificar_login
 from backend.feedback import salvar_feedback
 from backend.gerar_resposta import NIVEIS, gerar_resposta_stream
 from backend.limites import (
     MAX_PERGUNTAS_POR_USUARIO_DIA,
     LimiteDiarioAtingido,
+    TetoDeCustoAtingido,
     perguntas_hoje,
     registrar_pergunta,
     verificar_limite_diario,
 )
 from backend.openrouter_client import ErroOpenRouter
+from config import get_sentry_dsn
+
+# Monitoramento de erro (2026-08-12, portado do Mashpia) — sem SENTRY_DSN
+# configurado, não inicializa (não trava uso local sem conta no Sentry).
+_sentry_dsn = get_sentry_dsn()
+if _sentry_dsn:
+    sentry_sdk.init(dsn=_sentry_dsn, traces_sample_rate=0.0, send_default_pii=False)
 
 st.set_page_config(page_title="Mentor", page_icon="✡", layout="wide")
 
 
 def _verificar_senha() -> bool:
-    """Gate de acesso por senha — uma senha POR ASSINANTE (2026-08-09,
-    antes era uma senha única compartilhada), pra cada usuário ter uma
-    identidade própria e o teto de MAX_PERGUNTAS_POR_USUARIO_DIA valer de
-    verdade por pessoa, não só por sessão de navegador (que dava pra
-    contornar recarregando a página).
+    """Gate de acesso — duas origens de conta (2026-08-12, portado do
+    Mashpia):
+    1. Manual, via [usuarios] nos Secrets (eu edito por assinante, senha em
+       texto puro — aceitável só pra um punhado de contas).
+    2. Self-service (fase de teste), via backend/cadastro.py — conta no
+       Supabase com senha com hash (bcrypt), qualquer um cria sozinho pela
+       aba "Criar conta". Ainda sem cobrança associada: toda conta nova já
+       entra ativa, só pra validar o mecanismo.
+
+    Nos dois casos, MAX_PERGUNTAS_POR_USUARIO_DIA vale por usuario_id de
+    verdade, não só por sessão de navegador (bypassável recarregando a
+    página).
 
     Configurar em `.streamlit/secrets.toml` localmente (gitignored) e nas
     Secrets do app no painel do Streamlit Cloud, uma tabela [usuarios] com
@@ -45,16 +62,41 @@ def _verificar_senha() -> bool:
         return True
 
     st.title("Mentor")
-    st.caption("Acesso restrito — informe a senha para continuar.")
-    senha = st.text_input("Senha de acesso", type="password", key="senha_input")
-    if senha:
-        usuarios = st.secrets.get("usuarios", {})
-        usuario_id = next((uid for uid, s in usuarios.items() if s == senha), None)
-        if usuario_id:
-            st.session_state["usuario_id"] = usuario_id
-            st.rerun()
-        else:
-            st.error("Senha incorreta.")
+
+    aba_entrar, aba_criar = st.tabs(["Entrar", "Criar conta (teste)"])
+
+    with aba_entrar:
+        st.caption("Acesso restrito — informe suas credenciais para continuar.")
+        usuario_id_input = st.text_input("Usuário", key="login_usuario_input")
+        senha = st.text_input("Senha", type="password", key="login_senha_input")
+        if st.button("Entrar"):
+            usuarios_manuais = st.secrets.get("usuarios", {})
+            if usuarios_manuais.get(usuario_id_input) == senha or verificar_login(usuario_id_input, senha):
+                st.session_state["usuario_id"] = usuario_id_input
+                st.rerun()
+            else:
+                st.error("Usuário ou senha incorretos.")
+
+    with aba_criar:
+        st.caption(
+            "Cadastro de teste — cria uma conta nova, sem cobrança associada ainda "
+            "(fase de validação do mecanismo)."
+        )
+        novo_id = st.text_input("Escolha um nome de usuário", key="cadastro_usuario_input")
+        nova_senha = st.text_input("Escolha uma senha", type="password", key="cadastro_senha_input")
+        confirmar = st.text_input("Confirme a senha", type="password", key="cadastro_confirmar_input")
+        if st.button("Criar conta"):
+            if not novo_id or not nova_senha:
+                st.error("Preencha usuário e senha.")
+            elif nova_senha != confirmar:
+                st.error("As senhas não coincidem.")
+            else:
+                try:
+                    criar_conta(novo_id, nova_senha)
+                    st.success('Conta criada! Use a aba "Entrar" com as credenciais que você escolheu.')
+                except (UsuarioJaExiste, CadastroIndisponivel) as e:
+                    st.error(str(e))
+
     return False
 
 
@@ -69,28 +111,22 @@ NIVEL_NOMES_PARA_NUMERO = {v["nome"]: k for k, v in sorted(NIVEIS.items())}
 
 @st.cache_resource
 def _garantir_indice() -> None:
-    """No Streamlit Community Cloud o container sobe do zero a cada deploy —
-    data/chroma/ (gitignored, nunca commitado) não existe lá. Reconstrói o
-    índice a partir do corpus_confirmado.json (esse sim commitado) se ele
-    estiver ausente ou desatualizado. Local, com o índice já pronto, isso é
-    só uma checagem rápida (contagem bate, não refaz nada). `st.cache_resource`
-    garante que isso roda uma vez por processo, não a cada pergunta."""
+    """Sem Qdrant configurado, o índice é o ChromaDB local, e no Streamlit
+    Community Cloud o container sobe do zero a cada deploy — data/chroma/
+    (gitignored, nunca commitado) não existe lá, por isso reconstrói a
+    partir do corpus_confirmado.json (esse sim commitado) se estiver ausente
+    ou desatualizado. Com Qdrant configurado (ver config.get_qdrant_config)
+    ou com o índice local já pronto, isso é só uma checagem rápida de
+    contagem, não refaz nada. `st.cache_resource` garante que isso roda uma
+    vez por processo, não a cada pergunta."""
     import json
 
-    import chromadb
-
-    from config import CHROMA_DIR
-    from pipeline.vetorizar import CORPUS_JSON, NOME_COLECAO, popular_chromadb
+    from pipeline.vetorizar import CORPUS_JSON, contagem_atual, popular_indice
 
     esperado = len(json.loads(CORPUS_JSON.read_text(encoding="utf-8"))["chunks"])
-    cliente = chromadb.PersistentClient(path=str(CHROMA_DIR))
-    try:
-        colecao = cliente.get_collection(NOME_COLECAO)
-        if colecao.count() == esperado:
-            return
-    except Exception:
-        pass
-    popular_chromadb()
+    if contagem_atual() == esperado:
+        return
+    popular_indice()
 
 
 with st.spinner("Preparando a base de conhecimento…"):
@@ -275,7 +311,14 @@ if pergunta:
                     st.write("**Trechos consultados:**")
                     for chunk in chunks_usados:
                         st.markdown(f"- {chunk['texto'][:150]}…")
+        except TetoDeCustoAtingido as e:
+            # verificar_teto() passou a ser chamado de verdade dentro de
+            # _preparar_geracao() (2026-08-12) — antes existia mas nunca
+            # bloqueava nada.
+            st.error(str(e))
+            st.stop()
         except ErroOpenRouter as e:
+            sentry_sdk.capture_exception(e)
             st.error(f"Não consegui gerar uma resposta agora: {e}")
             st.stop()
         # Só registra a pergunta pro teto diário DEPOIS de gerar com sucesso
