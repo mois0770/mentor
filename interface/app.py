@@ -189,6 +189,14 @@ div.st-key-caixa_limpar {
 
 with st.sidebar:
     st.markdown(ESPACAMENTO_CSS, unsafe_allow_html=True)
+    # Temporário (diagnóstico de Secrets, 2026-08-12) — remover depois de
+    # confirmar se Supabase/Qdrant/Sentry estão sendo detectados em produção.
+    from config import get_qdrant_config, get_sentry_dsn, get_supabase_config
+    st.caption(
+        f"[debug] Supabase={get_supabase_config() is not None} "
+        f"Qdrant={get_qdrant_config() is not None} "
+        f"Sentry={get_sentry_dsn() is not None}"
+    )
     st.caption(
         f"Perguntas hoje: {perguntas_hoje(usuario_id)}/{MAX_PERGUNTAS_POR_USUARIO_DIA}"
     )
