@@ -83,7 +83,7 @@ def _verificar_senha() -> bool:
         "✓ Escolha a profundidade da resposta — e experimente grátis"
     )
 
-    aba_criar, aba_entrar = st.tabs(["Criar conta", "Entrar"])
+    aba_criar, aba_entrar = st.tabs(["Criar conta grátis", "Entrar"])
 
     with aba_entrar:
         usuario_id_input = st.text_input("Usuário", key="login_usuario_input")
