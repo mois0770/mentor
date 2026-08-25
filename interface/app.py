@@ -63,11 +63,9 @@ def _verificar_senha() -> bool:
         return True
 
     st.markdown(
-        "<div style='display:flex; align-items:baseline; gap:0.6rem; flex-wrap:wrap;'>"
         "<h1 style='margin:0;'>Mentor</h1>"
-        "<span style='color:var(--text-color-light,#808495); font-size:0.95rem;'>"
-        "Respostas segundo as Sefirot, que revelam a essência.</span>"
-        "</div>",
+        "<div style='color:var(--text-color-light,#808495); font-size:0.95rem; margin-top:0.1rem;'>"
+        "Respostas segundo as Sefirot, que revelam a essência.</div>",
         unsafe_allow_html=True,
     )
 
