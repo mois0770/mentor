@@ -1,0 +1,2 @@
+[browser]
+gatherUsageStats = false   # sem estatísticas de uso para o Streamlit (Política de Privacidade, seção 10)
