@@ -16,6 +16,7 @@ medir_tokens.py).
 import json
 from datetime import date, datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import requests
 import sentry_sdk
@@ -136,111 +137,154 @@ def registrar_custo(usd: float) -> None:
     _salvar_estado(estado)
 
 
-# --- Teto de perguntas por usuário/dia (2026-08-09, migrado pro Supabase
-# em 2026-08-12) -------------------------------------------------------------
-# Diferente de um limite de sessão (session_state do Streamlit, resetável
-# recarregando a página) — este teto é por IDENTIDADE do usuário (uma senha
-# por assinante, ver interface/app.py::_verificar_senha) e persiste entre
-# sessões, resetando por data corrida, não por sessão.
+# --- Limites de perguntas por usuário, conforme o plano ---------------------
+# (2026-11-06; substitui o teto de 5 por dia da tabela perguntas_por_usuario,
+# 2026-08-09). Por IDENTIDADE do usuário, não por sessão: persiste entre
+# sessões. O mês tem uma cota por nível de resposta, porque o custo muda com o
+# nível (medido em 2026-11-06: Completo US$ 0,057, Resumido 0,032, Essência
+# prática 0,025 por pergunta). O dia vira à meia-noite de Brasília.
+#
+# Tabela `uso` no Supabase do Mentor, compartilhada com o Parceiro (coluna
+# `app`); uma linha por usuário, dia e nível. SQL para criá-la:
+#
+#     create table uso (
+#         app text not null,
+#         usuario_id text not null,
+#         data date not null,
+#         nivel smallint not null default 0,
+#         quantidade integer not null default 0,
+#         atualizado_em timestamptz not null default now(),
+#         primary key (app, usuario_id, data, nivel)
+#     );
+#     alter table uso enable row level security;
+#
+# Sem Supabase configurado (dev local), conta num arquivo local, como o teto
+# de custo acima.
 
-MAX_PERGUNTAS_POR_USUARIO_DIA = 5
+# Decididos pelo autor para o lançamento (começar baixo, subir depois).
+# "cota": perguntas por nível; "periodo": "mes" renova no dia 1º, "total" não
+# renova. O teste (2026-11-08, no lugar do plano grátis mensal) é uma vez só:
+# 2 perguntas em cada nível, sem limite por dia além do total.
+LIMITES = {
+    "assinante": {"dia": 3, "cota": {1: 10, 2: 15, 3: 25}, "periodo": "mes"},
+    "teste": {"dia": 6, "cota": {1: 2, 2: 2, 3: 2}, "periodo": "total"},
+}
+FUSO_HORARIO = ZoneInfo("America/Sao_Paulo")
+URL_PLANOS = "https://bussoladamente.com.br/#planos"
 
-_ARQUIVO_PERGUNTAS = DATA_DIR / "perguntas_por_usuario.json"
-_TABELA_SUPABASE_PERGUNTAS = "perguntas_por_usuario"
+_APP = "mentor"
+_TABELA_USO = "uso"
+_ARQUIVO_USO_USUARIOS = DATA_DIR / "uso_por_usuario.json"
 
 
-class LimiteDiarioAtingido(Exception):
-    """Levantada quando um usuário já usou suas MAX_PERGUNTAS_POR_USUARIO_DIA
-    perguntas de hoje (ou quando não foi possível verificar — mesma política
-    de falha fechada de verificar_teto())."""
+class LimiteIndisponivel(Exception):
+    """Não foi possível consultar o uso do usuário — falha fechada, a pergunta
+    não é processada (mesma política de verificar_teto())."""
 
 
-def _carregar_perguntas_arquivo() -> dict:
-    if _ARQUIVO_PERGUNTAS.exists():
+class LimiteAtingido(Exception):
+    """A cota acabou. `motivo`: "dia" (as do dia), "nivel" (as deste nível,
+    no mês ou no teste) ou "fim" (todas as do plano, só no teste)."""
+
+    def __init__(self, motivo: str):
+        super().__init__(motivo)
+        self.motivo = motivo
+
+
+def _hoje() -> date:
+    return datetime.now(FUSO_HORARIO).date()
+
+
+def _ler_arquivo_usuarios() -> dict:
+    if _ARQUIVO_USO_USUARIOS.exists():
         try:
-            return json.loads(_ARQUIVO_PERGUNTAS.read_text(encoding="utf-8"))
+            return json.loads(_ARQUIVO_USO_USUARIOS.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, ValueError):
             return {}
     return {}
 
 
-def _salvar_perguntas_arquivo(dados: dict) -> None:
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    _ARQUIVO_PERGUNTAS.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
-
-
-def perguntas_hoje(usuario_id: str) -> int:
-    hoje = date.today().isoformat()
+def _linhas(usuario_id: str, periodo: str = "mes") -> list[dict]:
+    """[{data, nivel, quantidade}] do mês corrente (periodo "mes") ou de sempre
+    ("total"). Erro de rede propaga."""
+    inicio = _hoje().replace(day=1).isoformat() if periodo == "mes" else ""
     config_supabase = get_supabase_config()
-
     if config_supabase:
         url, chave = config_supabase
+        params = {"app": f"eq.{_APP}", "usuario_id": f"eq.{usuario_id}",
+                  "select": "data,nivel,quantidade"}
+        if inicio:
+            params["data"] = f"gte.{inicio}"
         resp = requests.get(
-            f"{url}/rest/v1/{_TABELA_SUPABASE_PERGUNTAS}",
+            f"{url}/rest/v1/{_TABELA_USO}",
             headers=_supabase_headers(chave),
-            params={"usuario_id": f"eq.{usuario_id}", "data": f"eq.{hoje}", "select": "perguntas"},
+            params=params,
             timeout=10,
         )
         resp.raise_for_status()
-        linhas = resp.json()
-        return int(linhas[0]["perguntas"]) if linhas else 0
+        return resp.json()
+    por_dia = _ler_arquivo_usuarios().get(usuario_id, {})
+    return [{"data": d, "nivel": int(n), "quantidade": q}
+            for d, niveis in por_dia.items() if d >= inicio for n, q in niveis.items()]
 
-    registro = _carregar_perguntas_arquivo().get(usuario_id, {})
-    if registro.get("data") != hoje:
-        return 0
+
+def contagem(usuario_id: str, plano: str) -> dict:
+    """{"dia": perguntas de hoje (todos os níveis), "cota": {nível: perguntas
+    do período do plano}}. Levanta LimiteIndisponivel se não der para consultar."""
     try:
-        return int(registro.get("perguntas", 0))
-    except (TypeError, ValueError):
-        return 0
-
-
-def limite_diario_atingido(usuario_id: str) -> bool:
-    return perguntas_hoje(usuario_id) >= MAX_PERGUNTAS_POR_USUARIO_DIA
-
-
-def verificar_limite_diario(usuario_id: str) -> None:
-    """Chamar ANTES de processar uma pergunta nova — mesma política de falha
-    fechada de verificar_teto()."""
-    try:
-        atingido = limite_diario_atingido(usuario_id)
+        linhas = _linhas(usuario_id, LIMITES[plano]["periodo"])
     except requests.RequestException as e:
         sentry_sdk.capture_exception(e)
-        raise LimiteDiarioAtingido(
-            "Não foi possível verificar seu limite de perguntas agora (instabilidade "
-            "temporária). Tente novamente em alguns instantes."
-        ) from e
-
-    if atingido:
-        raise LimiteDiarioAtingido(
-            f"Você atingiu o limite de {MAX_PERGUNTAS_POR_USUARIO_DIA} perguntas de hoje. "
-            "Volte amanhã para continuar."
-        )
+        raise LimiteIndisponivel from e
+    hoje = _hoje().isoformat()
+    cota = {1: 0, 2: 0, 3: 0}
+    for l in linhas:
+        cota[int(l["nivel"])] = cota.get(int(l["nivel"]), 0) + int(l["quantidade"])
+    return {"dia": sum(int(l["quantidade"]) for l in linhas if l["data"] == hoje), "cota": cota}
 
 
-def registrar_pergunta(usuario_id: str) -> None:
-    """Chamar depois de uma pergunta processada com sucesso — soma 1 ao
-    contador de hoje do usuário. Best-effort (mesma política de
-    registrar_custo(): não pode derrubar uma resposta que já chegou certinha
-    por causa de uma falha aqui)."""
-    hoje = date.today().isoformat()
+def teste_terminou(plano: str, uso: dict) -> bool:
+    """No teste, já usou todas as perguntas de todos os níveis?"""
+    maximos = LIMITES[plano]
+    return maximos["periodo"] == "total" and all(
+        uso["cota"].get(n, 0) >= maximos["cota"][n] for n in maximos["cota"])
+
+
+def verificar_limite(usuario_id: str, plano: str, nivel: int) -> dict:
+    """Chamar ANTES de processar uma pergunta nova. Devolve a contagem atual;
+    levanta LimiteAtingido ou LimiteIndisponivel."""
+    maximos = LIMITES[plano]
+    uso = contagem(usuario_id, plano)
+    if teste_terminou(plano, uso):
+        raise LimiteAtingido("fim")
+    if uso["cota"][nivel] >= maximos["cota"][nivel]:
+        raise LimiteAtingido("nivel")
+    if uso["dia"] >= maximos["dia"]:
+        raise LimiteAtingido("dia")
+    return uso
+
+
+def registrar_pergunta(usuario_id: str, nivel: int) -> None:
+    """Chamar depois de uma pergunta processada com sucesso — soma 1 ao dia e
+    nível do usuário. Best-effort (mesma política de registrar_custo(): não
+    pode derrubar uma resposta que já chegou certinha por causa de uma falha
+    aqui)."""
+    hoje = _hoje().isoformat()
     config_supabase = get_supabase_config()
 
     if config_supabase:
         url, chave = config_supabase
         try:
-            atual = perguntas_hoje(usuario_id)
+            atual = sum(int(l["quantidade"]) for l in _linhas(usuario_id)
+                        if l["data"] == hoje and int(l["nivel"]) == nivel)
             headers = _supabase_headers(chave)
             headers["Prefer"] = "resolution=merge-duplicates"
             resp = requests.post(
-                f"{url}/rest/v1/{_TABELA_SUPABASE_PERGUNTAS}",
+                f"{url}/rest/v1/{_TABELA_USO}",
                 headers=headers,
-                params={"on_conflict": "usuario_id,data"},
-                json={
-                    "usuario_id": usuario_id,
-                    "data": hoje,
-                    "perguntas": atual + 1,
-                    "ultima_pergunta": datetime.now(timezone.utc).isoformat(),
-                },
+                params={"on_conflict": "app,usuario_id,data,nivel"},
+                json={"app": _APP, "usuario_id": usuario_id, "data": hoje, "nivel": nivel,
+                      "quantidade": atual + 1, "atualizado_em": datetime.now(timezone.utc).isoformat()},
                 timeout=10,
             )
             resp.raise_for_status()
@@ -249,11 +293,8 @@ def registrar_pergunta(usuario_id: str) -> None:
             print(f"[aviso] falha ao registrar pergunta (resposta segue normalmente): {e}")
         return
 
-    dados = _carregar_perguntas_arquivo()
-    registro = dados.get(usuario_id, {})
-    if registro.get("data") != hoje:
-        registro = {"data": hoje, "perguntas": 0}
-    registro["perguntas"] = int(registro.get("perguntas", 0)) + 1
-    registro["ultima_pergunta"] = datetime.now(timezone.utc).isoformat()
-    dados[usuario_id] = registro
-    _salvar_perguntas_arquivo(dados)
+    dados = _ler_arquivo_usuarios()
+    dia = dados.setdefault(usuario_id, {}).setdefault(hoje, {})
+    dia[str(nivel)] = int(dia.get(str(nivel), 0)) + 1
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    _ARQUIVO_USO_USUARIOS.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")

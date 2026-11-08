@@ -1,0 +1,160 @@
+"""Tela de entrada (2026-11-08): criar conta, entrar, confirmar o e-mail com
+o código e criar senha nova. Cópia em App_02/parceiro/tela_conta.py; os
+textos (chaves iguais nos dois apps) ficam no textos.py de cada app."""
+
+import streamlit as st
+
+from backend.conta import (
+    SENHA_MINIMA,
+    ContaIndisponivel,
+    ErroConta,
+    confirmar,
+    criar,
+    entrar,
+    pedir_nova_senha,
+    plano,
+    reenviar_codigo,
+    trocar_senha,
+)
+
+
+def _erro(T, e: Exception) -> None:
+    if isinstance(e, ContaIndisponivel):
+        st.error(T("conta_indisponivel"))
+        return
+    st.error({"credenciais": T("login_errado"),
+              "codigo_invalido": T("codigo_invalido"),
+              "senha_fraca": T("senha_curta").format(SENHA_MINIMA),
+              "email_invalido": T("email_invalido"),
+              "muitos_envios": T("muitos_envios")}.get(e.codigo, T("conta_erro")))
+
+
+def _ir(etapa: str | None, email: str | None = None) -> None:
+    st.session_state["conta_etapa"] = etapa
+    if email is not None:
+        st.session_state["conta_email"] = email.strip().lower()
+    st.rerun()
+
+
+def _dentro(conta: dict) -> dict:
+    st.session_state.pop("conta_etapa", None)
+    return {"id": conta["id"], "email": conta["email"], "plano": plano(conta["id"])}
+
+
+def tela(T, legado) -> dict | None:
+    """Mostra a etapa em que a pessoa está e devolve {"id", "email", "plano"}
+    quando ela entra (None enquanto não entrou). `legado(usuario, senha)`
+    confere as contas antigas, por nome de usuário (sem "@"), e devolve o
+    plano delas ou None."""
+    etapa = st.session_state.get("conta_etapa")
+    email = st.session_state.get("conta_email", "")
+
+    if etapa == "codigo":
+        st.subheader(T("codigo_titulo"))
+        st.markdown(T("codigo_enviado").format(email))
+        with st.form("conta_codigo"):
+            codigo = st.text_input(T("codigo"), max_chars=10)
+            if st.form_submit_button(T("codigo_confirmar"), type="primary"):
+                try:
+                    return _dentro(confirmar(email, codigo))
+                except (ErroConta, ContaIndisponivel) as e:
+                    _erro(T, e)
+        st.caption(T("codigo_ja_tem_conta"))
+        reenviar, voltar = st.columns(2)
+        if reenviar.button(T("codigo_reenviar"), use_container_width=True):
+            try:
+                reenviar_codigo(email)
+                st.success(T("codigo_reenviado"))
+            except (ErroConta, ContaIndisponivel) as e:
+                _erro(T, e)
+        if voltar.button(T("voltar"), use_container_width=True):
+            _ir(None)
+        return None
+
+    if etapa == "esqueci":
+        st.subheader(T("esqueci_titulo"))
+        st.markdown(T("esqueci_intro"))
+        with st.form("conta_esqueci"):
+            email_digitado = st.text_input(T("email"), value=email)
+            if st.form_submit_button(T("enviar_codigo"), type="primary"):
+                try:
+                    pedir_nova_senha(email_digitado)
+                    _ir("nova_senha", email_digitado)
+                except (ErroConta, ContaIndisponivel) as e:
+                    _erro(T, e)
+        if st.button(T("voltar")):
+            _ir(None)
+        return None
+
+    if etapa == "nova_senha":
+        st.subheader(T("esqueci_titulo"))
+        st.markdown(T("esqueci_enviado").format(email))
+        with st.form("conta_nova_senha"):
+            codigo = st.text_input(T("codigo"), max_chars=10)
+            senha = st.text_input(T("senha_nova").format(SENHA_MINIMA), type="password")
+            repetida = st.text_input(T("confirmar_senha"), type="password")
+            if st.form_submit_button(T("salvar_senha"), type="primary"):
+                if senha != repetida:
+                    st.error(T("senhas_diferentes"))
+                else:
+                    try:
+                        return _dentro(trocar_senha(email, codigo, senha))
+                    except (ErroConta, ContaIndisponivel) as e:
+                        _erro(T, e)
+        reenviar, voltar = st.columns(2)
+        if reenviar.button(T("codigo_reenviar"), use_container_width=True):
+            try:
+                pedir_nova_senha(email)
+                st.success(T("codigo_reenviado"))
+            except (ErroConta, ContaIndisponivel) as e:
+                _erro(T, e)
+        if voltar.button(T("voltar"), use_container_width=True):
+            _ir(None)
+        return None
+
+    aba_criar, aba_entrar = st.tabs([T("aba_criar"), T("aba_entrar")])
+    with aba_entrar:
+        with st.form("conta_entrar"):
+            usuario = st.text_input(T("email")).strip()
+            senha = st.text_input(T("senha"), type="password")
+            if st.form_submit_button(T("entrar"), type="primary"):
+                if "@" not in usuario:
+                    plano_antigo = legado(usuario, senha) if usuario and senha else None
+                    if plano_antigo:
+                        return {"id": usuario, "email": "", "plano": plano_antigo}
+                    st.error(T("login_errado"))
+                else:
+                    try:
+                        return _dentro(entrar(usuario, senha))
+                    except ErroConta as e:
+                        if e.codigo != "nao_confirmado":
+                            _erro(T, e)
+                        else:
+                            # Criou a conta e não confirmou: manda outro código.
+                            try:
+                                reenviar_codigo(usuario)
+                            except (ErroConta, ContaIndisponivel):
+                                pass
+                            _ir("codigo", usuario)
+                    except ContaIndisponivel as e:
+                        _erro(T, e)
+        if st.button(T("esqueci")):
+            _ir("esqueci", "")
+    with aba_criar:
+        st.caption(T("criar_legenda"))
+        with st.form("conta_criar"):
+            email_novo = st.text_input(T("email"))
+            senha = st.text_input(T("nova_senha").format(SENHA_MINIMA), type="password")
+            repetida = st.text_input(T("confirmar_senha"), type="password")
+            if st.form_submit_button(T("criar_botao"), type="primary"):
+                if not email_novo.strip() or not senha:
+                    st.error(T("preencha"))
+                elif senha != repetida:
+                    st.error(T("senhas_diferentes"))
+                else:
+                    try:
+                        criar(email_novo, senha)
+                        _ir("codigo", email_novo)
+                    except (ErroConta, ContaIndisponivel) as e:
+                        _erro(T, e)
+    return None

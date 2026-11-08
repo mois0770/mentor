@@ -102,10 +102,45 @@ NIVEIS = {
 }
 
 
-def _prompt_fixo(nivel: int) -> str:
+# Língua da resposta (2026-11-06): o prompt fixo e os trechos estão em
+# português/inglês; a resposta sai na língua em que a pergunta foi escrita.
+# A língua da tela só desempata (pergunta curta ou ambígua).
+NOMES_LINGUA = {"pt": "português", "en": "inglês", "es": "espanhol"}
+LINGUA_DA_RESPOSTA = (
+    "LÍNGUA DA RESPOSTA: responda na língua em que a pergunta foi escrita (a tela do usuário está "
+    "em {tela}; use-a só se a língua da pergunta não for clara). Os trechos de fonte e estas "
+    "instruções estão em português ou inglês: traduza o que usar deles, sem dizer que traduziu; "
+    "isso vale também para as frases-chave e citações diretas dos trechos (a regra de mantê-las "
+    "exatas vale para o conteúdo, não para a língua). "
+    "A terminologia fixada (Sefirot, Daat, Dirá BeTachtonim, Guf, Neshama etc.) continua igual, "
+    "com a glosa entre parênteses na língua da resposta. Use as grafias respeitosas usuais em "
+    "cada língua: em português, D'us; em inglês, G-d, the Rebbe, Chassidut, Chabad; em espanhol, "
+    "Di-s, el Rebe, Jasidut, Jabad."
+)
+# Repetido no fim da mensagem do usuário, nomeando a língua da tela: só com
+# "a língua da pergunta" no prompt de sistema (longo e em português), o
+# modelo respondia em português a perguntas em inglês (teste de 2026-11-06).
+LEMBRETE_LINGUA = (
+    "[Lembrete: escreva a resposta inteira em {tela}, inclusive as citações dos trechos, "
+    "traduzidas. Só se a Pergunta acima estiver claramente escrita em outra língua, responda "
+    "na língua da Pergunta.]"
+)
+CONEXAO_CAIU = {
+    "pt": "\n\n_[a conexão com o modelo caiu no meio da resposta — peço desculpas pela "
+          "interrupção; tente enviar a pergunta de novo]_",
+    "en": "\n\n_[the connection to the model dropped in the middle of the answer — sorry for "
+          "the interruption; please send the question again]_",
+    "es": "\n\n_[la conexión con el modelo se cayó en medio de la respuesta — disculpa la "
+          "interrupción; intenta enviar la pregunta de nuevo]_",
+}
+
+
+def _prompt_fixo(nivel: int, lingua: str = "pt") -> str:
     base = PROMPT_FIXO_PATH.read_text(encoding="utf-8")
     instrucao = NIVEIS.get(nivel, NIVEIS[NIVEL_PADRAO])["instrucao"]
-    return base if instrucao is None else f"{base}\n\n{instrucao}"
+    partes = [base] if instrucao is None else [base, instrucao]
+    partes.append(LINGUA_DA_RESPOSTA.format(tela=NOMES_LINGUA.get(lingua, NOMES_LINGUA["pt"])))
+    return "\n\n".join(partes)
 
 
 def _filtrar_chunks_para_geracao(vizinhos: list[dict], alvos: set[str]) -> list[dict]:
@@ -179,7 +214,7 @@ def _montar_contexto(classificacao: dict, chunks: list[dict], relacoes: dict) ->
     return "\n".join(partes)
 
 
-def _preparar_geracao(pergunta: str, nivel: int) -> tuple[dict, list[dict], dict, list[dict]]:
+def _preparar_geracao(pergunta: str, nivel: int, lingua: str = "pt") -> tuple[dict, list[dict], dict, list[dict]]:
     """Classifica e recupera os chunks — parte compartilhada entre a geração
     normal e a de streaming. Retorna (classificacao, chunks_usados,
     relacoes_estruturais, mensagens_para_o_llm).
@@ -201,15 +236,16 @@ def _preparar_geracao(pergunta: str, nivel: int) -> tuple[dict, list[dict], dict
 
     contexto = _montar_contexto(classificacao, chunks, relacoes)
     mensagens = [
-        {"role": "system", "content": _prompt_fixo(nivel)},
-        {"role": "user", "content": f"Pergunta: {pergunta}\n\n{contexto}"},
+        {"role": "system", "content": _prompt_fixo(nivel, lingua)},
+        {"role": "user", "content": f"Pergunta: {pergunta}\n\n{contexto}\n\n"
+                                    + LEMBRETE_LINGUA.format(tela=NOMES_LINGUA.get(lingua, NOMES_LINGUA["pt"]))},
     ]
     chunks_usados = [{"documento": c["meta"]["documento"], "texto": c["texto"]} for c in chunks]
     return classificacao, chunks_usados, relacoes, mensagens
 
 
-def gerar_resposta(pergunta: str, nivel: int = NIVEL_PADRAO) -> dict:
-    classificacao, chunks_usados, relacoes, mensagens = _preparar_geracao(pergunta, nivel)
+def gerar_resposta(pergunta: str, nivel: int = NIVEL_PADRAO, lingua: str = "pt") -> dict:
+    classificacao, chunks_usados, relacoes, mensagens = _preparar_geracao(pergunta, nivel, lingua)
     max_tokens = NIVEIS.get(nivel, NIVEIS[NIVEL_PADRAO])["max_tokens"]
 
     resposta_texto = chamar_llm(mensagens, max_tokens=max_tokens, temperature=0.4, model=LLM_MODEL, timeout=90)
@@ -223,14 +259,14 @@ def gerar_resposta(pergunta: str, nivel: int = NIVEL_PADRAO) -> dict:
     }
 
 
-def gerar_resposta_stream(pergunta: str, nivel: int = NIVEL_PADRAO):
+def gerar_resposta_stream(pergunta: str, nivel: int = NIVEL_PADRAO, lingua: str = "pt"):
     """Como gerar_resposta, mas devolve (classificacao, chunks_usados,
     relacoes_estruturais, gerador_de_texto) em vez do texto pronto — o
     gerador produz pedaços de texto conforme chegam do modelo, para a
     interface poder exibir a resposta sendo escrita progressivamente em vez
     de ficar em silêncio pelos ~20s+ que a geração completa costuma levar
     (feedback do usuário sobre demora, 2026-07-27)."""
-    classificacao, chunks_usados, relacoes, mensagens = _preparar_geracao(pergunta, nivel)
+    classificacao, chunks_usados, relacoes, mensagens = _preparar_geracao(pergunta, nivel, lingua)
     max_tokens = NIVEIS.get(nivel, NIVEIS[NIVEL_PADRAO])["max_tokens"]
 
     # A conexão inicial (até o primeiro byte) passa pelo retry normal de
@@ -283,8 +319,7 @@ def gerar_resposta_stream(pergunta: str, nivel: int = NIVEL_PADRAO):
                     if pedaco:
                         yield pedaco
         except (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError):
-            yield ("\n\n_[a conexão com o modelo caiu no meio da resposta — "
-                   "peço desculpas pela interrupção; tente enviar a pergunta de novo]_")
+            yield CONEXAO_CAIU.get(lingua, CONEXAO_CAIU["pt"])
 
     return classificacao, chunks_usados, relacoes, gerador()
 

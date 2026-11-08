@@ -14,18 +14,31 @@ import sentry_sdk
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from backend.cadastro import CadastroIndisponivel, UsuarioJaExiste, criar_conta, verificar_login
+from backend.aceite import (
+    EMAIL_CONTATO,
+    URL_POLITICA,
+    URL_TERMOS,
+    AceiteIndisponivel,
+    ja_aceitou,
+    registrar_aceite,
+)
+from backend import tela_conta
+from backend.cadastro import verificar_login
 from backend.feedback import salvar_feedback
 from backend.gerar_resposta import NIVEIS, gerar_resposta_stream
 from backend.limites import (
-    MAX_PERGUNTAS_POR_USUARIO_DIA,
-    LimiteDiarioAtingido,
+    LIMITES,
+    URL_PLANOS,
+    LimiteAtingido,
+    LimiteIndisponivel,
     TetoDeCustoAtingido,
-    perguntas_hoje,
+    contagem,
     registrar_pergunta,
-    verificar_limite_diario,
+    teste_terminou,
+    verificar_limite,
 )
 from backend.openrouter_client import ErroOpenRouter
+from backend.textos import LINGUAS, PADRAO, TEXTOS
 from config import get_sentry_dsn
 
 # Monitoramento de erro (2026-08-12, portado do Mashpia) — sem SENTRY_DSN
@@ -36,98 +49,134 @@ if _sentry_dsn:
 
 st.set_page_config(page_title="Mentor", page_icon="✡", layout="wide")
 
+# Português, inglês e espanhol (2026-11-06, no mesmo molde do Parceiro): a
+# língua vem do endereço (?lang=en, ?lang=es) ou do seletor 🌐.
+if "lingua" not in st.session_state:
+    _lang = st.query_params.get("lang", PADRAO)
+    st.session_state.lingua = _lang if _lang in LINGUAS else PADRAO
+
+
+def T(chave: str):
+    return TEXTOS[st.session_state.lingua][chave]
+
+
+def _seletor_lingua() -> None:
+    lingua = st.selectbox("🌐", list(LINGUAS), format_func=LINGUAS.get,
+                          index=list(LINGUAS).index(st.session_state.lingua),
+                          label_visibility="collapsed", key="seletor_lingua")
+    if lingua != st.session_state.lingua:
+        st.session_state.lingua = lingua
+        st.query_params["lang"] = lingua
+        st.rerun()
+
+
+def _conta_antiga(usuario: str, senha: str) -> str | None:
+    """Contas de antes do login por e-mail, por nome de usuário: as dos
+    Secrets ([usuarios], do autor e dos revisores, senha em texto puro) são
+    assinantes; as criadas na fase de teste do cadastro (backend/cadastro.py,
+    tabela usuarios_cadastro, bcrypt) ficam no teste."""
+    if st.secrets.get("usuarios", {}).get(usuario) == senha:
+        return "assinante"
+    if verificar_login(usuario, senha):
+        return "teste"
+    return None
+
 
 def _verificar_senha() -> bool:
-    """Gate de acesso — duas origens de conta (2026-08-12, portado do
-    Mashpia):
-    1. Manual, via [usuarios] nos Secrets (eu edito por assinante, senha em
-       texto puro — aceitável só pra um punhado de contas).
-    2. Self-service (fase de teste), via backend/cadastro.py — conta no
-       Supabase com senha com hash (bcrypt), qualquer um cria sozinho pela
-       aba "Criar conta". Ainda sem cobrança associada: toda conta nova já
-       entra ativa, só pra validar o mecanismo.
+    """Gate de acesso (2026-11-08): conta por e-mail e senha no Supabase Auth,
+    a mesma do Parceiro (backend/conta.py, tela em backend/tela_conta.py), com
+    confirmação do e-mail por código. As contas antigas, por nome de usuário,
+    continuam entrando (_conta_antiga). O plano vem com a conta: por enquanto
+    toda conta por e-mail está no teste; com a Kiwify, virá da assinatura.
 
-    Nos dois casos, MAX_PERGUNTAS_POR_USUARIO_DIA vale por usuario_id de
-    verdade, não só por sessão de navegador (bypassável recarregando a
-    página).
-
-    Configurar em `.streamlit/secrets.toml` localmente (gitignored) e nas
-    Secrets do app no painel do Streamlit Cloud, uma tabela [usuarios] com
-    um id -> senha por assinante:
-
-        [usuarios]
-        fulano = "senha-do-fulano"
-        beltrana = "senha-da-beltrana"
-    """
+    Os limites de backend/limites.py valem por usuario_id (o id da conta),
+    não por sessão de navegador (bypassável recarregando a página)."""
     if st.session_state.get("usuario_id"):
         return True
 
-    st.markdown(
-        "<h1 style='margin:0;'>Mentor</h1>"
-        "<div style='color:var(--text-color-light,#808495); font-size:0.95rem; margin-top:0.1rem;'>"
-        "Respostas segundo as Sefirot, que revelam a essência.</div>",
-        unsafe_allow_html=True,
-    )
+    if st.session_state.pop("recusou_aceite", False):
+        st.info(T("aceite_recusado"))
 
-    st.markdown(
-        "Há perguntas que a internet não responde: sobre conduta, propósito e dúvidas "
-        "existenciais. O Mentor responde segundo as Sefirot — as manifestações de D'us "
-        "que são a matéria-prima de tudo o que existe, inclusive de você. Fundamentado "
-        "na Filosofia Chabad, parte integrante da Torá, ele vai à raiz do problema, "
-        "não apenas ao sintoma. E cada resposta desenvolve, ao mesmo tempo, o seu "
-        "raciocínio e o seu lado espiritual."
-    )
-    st.markdown(
-        "✓ Respostas segundo as Sefirot sobre conduta, comportamento e dúvidas existenciais\n\n"
-        "✓ Bem-estar físico, mental e espiritual: a harmonia das suas Sefirot\n\n"
-        "✓ Escolha a profundidade da resposta — e experimente grátis"
-    )
+    col_titulo, col_lingua = st.columns([4, 1])
+    with col_titulo:
+        st.markdown(
+            "<h1 style='margin:0;'>Mentor</h1>"
+            "<div style='color:var(--text-color-light,#808495); font-size:0.95rem; margin-top:0.1rem;'>"
+            f"{T('lema')}</div>",
+            unsafe_allow_html=True,
+        )
+    with col_lingua:
+        _seletor_lingua()
 
-    aba_criar, aba_entrar = st.tabs(["Criar conta grátis", "Entrar"])
+    st.markdown(T("apresentacao"))
+    st.markdown(T("beneficios"))
 
-    with aba_entrar:
-        usuario_id_input = st.text_input("Usuário", key="login_usuario_input")
-        senha = st.text_input("Senha", type="password", key="login_senha_input")
-        if st.button("Entrar"):
-            usuarios_manuais = st.secrets.get("usuarios", {})
-            if usuarios_manuais.get(usuario_id_input) == senha or verificar_login(usuario_id_input, senha):
-                st.session_state["usuario_id"] = usuario_id_input
-                st.rerun()
-            else:
-                st.error("Usuário ou senha incorretos.")
+    conta = tela_conta.tela(T, _conta_antiga)
+    if conta:
+        st.session_state["usuario_id"] = conta["id"]
+        st.session_state["email"] = conta["email"]
+        st.session_state["plano"] = conta["plano"]
+        st.rerun()
 
-    with aba_criar:
-        st.caption("Crie sua conta gratuita — sem cobrança associada por enquanto.")
-        novo_id = st.text_input("Escolha um nome de usuário", key="cadastro_usuario_input")
-        nova_senha = st.text_input("Escolha uma senha", type="password", key="cadastro_senha_input")
-        confirmar = st.text_input("Confirme a senha", type="password", key="cadastro_confirmar_input")
-        if st.button("Criar conta"):
-            if not novo_id or not nova_senha:
-                st.error("Preencha usuário e senha.")
-            elif nova_senha != confirmar:
-                st.error("As senhas não coincidem.")
-            else:
-                try:
-                    criar_conta(novo_id, nova_senha)
-                    st.success('Conta criada! Use a aba "Entrar" com as credenciais que você escolheu.')
-                except (UsuarioJaExiste, CadastroIndisponivel) as e:
-                    st.error(str(e))
-
-    st.caption(
-        "_Experimente perguntar: \"O que são as Sefirot — e o que a harmonia delas "
-        "tem a ver com o meu bem-estar?\"_"
-    )
+    st.caption(T("experimente"))
 
     return False
 
 
-if not _verificar_senha():
+def _tela_de_aceite() -> bool:
+    """Aceite dos Termos e da Política, com o consentimento para dados
+    sensíveis, antes do primeiro uso (Política do site, seção 3) —
+    2026-11-06. Gravado no Supabase (backend/aceite.py); só é pedido de novo
+    quando a versão de um dos documentos mudar."""
+    usuario = st.session_state["usuario_id"]
+    if st.session_state.get("aceite_ok"):
+        return True
+    try:
+        if ja_aceitou(usuario):
+            st.session_state["aceite_ok"] = True
+            return True
+    except AceiteIndisponivel:
+        st.error(T("aceite_erro"))
+        return False
+
+    col_titulo, col_lingua = st.columns([4, 1])
+    with col_titulo:
+        st.markdown("<h1 style='margin:0;'>Mentor</h1>", unsafe_allow_html=True)
+    with col_lingua:
+        _seletor_lingua()
+    st.subheader(T("aceite_titulo"))
+    st.markdown(T("aceite_intro"))
+    # Uma caixa para cada coisa: consentimento "específico e destacado" (art. 11, I).
+    with st.container(border=True):
+        termos = st.checkbox(T("aceite_termos").format(URL_TERMOS, URL_POLITICA), key="aceite_termos")
+        idade = st.checkbox(T("aceite_idade"), key="aceite_idade")
+        sensiveis = st.checkbox(T("aceite_sensiveis"), key="aceite_sensiveis")
+    st.caption(T("aceite_rodape").format(EMAIL_CONTATO))
+    col_aceitar, col_sair, _ = st.columns([1, 1, 2])
+    with col_aceitar:
+        if st.button(T("aceite_botao"), type="primary", use_container_width=True,
+                     disabled=not (termos and idade and sensiveis)):
+            try:
+                registrar_aceite(usuario, st.session_state.lingua)
+            except AceiteIndisponivel:
+                st.error(T("aceite_erro"))
+                return False
+            st.session_state["aceite_ok"] = True
+            st.rerun()
+    with col_sair:
+        if st.button(T("aceite_sair"), use_container_width=True):
+            st.session_state.pop("usuario_id", None)
+            st.session_state["recusou_aceite"] = True
+            st.rerun()
+    return False
+
+
+if not _verificar_senha() or not _tela_de_aceite():
     st.stop()
 
 usuario_id = st.session_state["usuario_id"]
-
-# Ordenado por número de nível (1, 2, 3) para o radio aparecer nessa ordem.
-NIVEL_NOMES_PARA_NUMERO = {v["nome"]: k for k, v in sorted(NIVEIS.items())}
+plano = st.session_state.get("plano", "teste")
+maximos = LIMITES[plano]
 
 
 @st.cache_resource
@@ -150,21 +199,10 @@ def _garantir_indice() -> None:
     popular_indice()
 
 
-with st.spinner("Preparando a base de conhecimento…"):
+with st.spinner(T("preparando")):
     _garantir_indice()
 
-AVISO_PARAGRAFOS = [
-    "Chat baseado na Filosofia Chabad. Respostas segundo o conceito de Sefirot.",
-    "A Filosofia Chassídica Chabad é parte integrante da Torá, em cujo paradigma o Espiritual "
-    "domina, e dá Forma, ao Material.",
-   " A Torá provem da inacessivel Sabedoria Divina e contem todo o conhecimento humano.",
-    "As Sefirot representam a manifestação de D'us nos mundos espirituais e material.",
-    "São os blocos fundamentais de toda a Criação e , tambẽm, expressam a natureza de cada individuo.",
-    "A Mente, que é regida pelo Espiritual, é a origem do Pensamento. Pensamento é o início da "
-    "ação. A Mente dirige os Sentimentos.",
-    "Quanto mais se entende a essência, melhor se resolve o problema.",
-]
-AVISO_HTML = "".join(f"<p style='margin-bottom:0.6em;'>{p}</p>" for p in AVISO_PARAGRAFOS)
+AVISO_HTML = "".join(f"<p style='margin-bottom:0.6em;'>{p}</p>" for p in T("fundamentos"))
 
 # Reduz o espaço em branco padrão do Streamlit no topo da sidebar (reservado
 # originalmente para o ícone de recolher) e o espaçamento dos divisores —
@@ -209,31 +247,42 @@ with st.sidebar:
     st.markdown(ESPACAMENTO_CSS, unsafe_allow_html=True)
     st.markdown(CAIXAS_CSS, unsafe_allow_html=True)
 
-    st.caption(
-        f"Perguntas hoje: {perguntas_hoje(usuario_id)}/{MAX_PERGUNTAS_POR_USUARIO_DIA}"
-    )
+    _seletor_lingua()
+    try:
+        uso = contagem(usuario_id, plano)
+    except LimiteIndisponivel:
+        uso = None   # o aviso aparece ao perguntar (verificar_limite falha fechada)
+    if uso and maximos["periodo"] == "total":
+        st.caption(T("teste_contador").format(sum(uso["cota"].values()), sum(maximos["cota"].values())))
+    elif uso:
+        st.caption(T("perguntas_hoje").format(uso["dia"], maximos["dia"]))
 
     with st.container(border=True, key="caixa_titulo"):
-        st.subheader("📌 Como o Mentor funciona")
-        st.markdown(
-            "As respostas seguem as Sefirot — manifestações de D'us, matéria-prima de "
-            "tudo o que existe. Cada resposta busca a essência do problema e a harmonia "
-            "das suas Sefirot: assim se desenvolvem, juntos, o raciocínio e o lado "
-            "espiritual. Quanto mais se entende a essência, melhor se resolve o problema."
-        )
+        st.subheader(T("como_funciona_titulo"))
+        st.markdown(T("como_funciona"))
 
     with st.container(border=True, key="caixa_nivel"):
-        st.subheader("🎚️ Nível de resposta")
-        nivel_nome = st.radio(
-            "Escolha antes de perguntar",
-            list(NIVEL_NOMES_PARA_NUMERO.keys()),
-            index=2, key="nivel_input",  # "Essência prática" ativada por padrão (2026-08-12)
+        st.subheader(T("nivel_titulo"))
+        # O valor guardado é o número do nível; o nome muda com a língua. Trocar
+        # a língua cria outro radio, por isso a escolha fica em "nivel_escolhido".
+        def _rotulo_nivel(n: int, textos=TEXTOS[st.session_state.lingua]) -> str:
+            """Nome do nível com o que resta no mês (ou no teste)."""
+            nome = textos[f"nivel_{n}"]
+            if not uso:
+                return nome
+            chave = "nivel_restam_teste" if maximos["periodo"] == "total" else "nivel_restam"
+            return textos[chave].format(nome, max(0, maximos["cota"][n] - uso["cota"][n]))
+
+        nivel = st.radio(
+            T("nivel_escolha"), sorted(NIVEIS), format_func=_rotulo_nivel,
+            # "Essência prática" (3) ativada por padrão (2026-08-12)
+            index=sorted(NIVEIS).index(st.session_state.get("nivel_escolhido", 3)),
+            key=f"nivel_input_{st.session_state.lingua}",
         )
-        st.caption("Em breve: níveis exclusivos para assinantes.")
-    nivel = NIVEL_NOMES_PARA_NUMERO[nivel_nome]
+        st.session_state["nivel_escolhido"] = nivel
 
     with st.container(border=True, key="caixa_fundamentos"):
-        with st.expander("✡️ Fundamentos"):
+        with st.expander(T("fundamentos_titulo")):
             st.markdown(
                 f"<div style='font-size:0.8rem; line-height:1.35;'>{AVISO_HTML}</div>",
                 unsafe_allow_html=True,
@@ -244,13 +293,10 @@ with st.sidebar:
         st.session_state["sugestao_input"] = ""
 
     with st.container(border=True, key="caixa_criador"):
-        with st.expander("💬 Fale com o criador"):
-            st.markdown(
-                "O Mentor está em construção junto com os primeiros usuários. "
-                "Sua sugestão molda o produto."
-            )
-            sugestao = st.text_area("Escreva sua sugestão ou comentário", key="sugestao_input")
-            if st.button("Enviar", key="enviar_sugestao_criador"):
+        with st.expander(T("criador_titulo")):
+            st.markdown(T("criador_texto"))
+            sugestao = st.text_area(T("sugestao_rotulo"), key="sugestao_input")
+            if st.button(T("enviar"), key="enviar_sugestao_criador"):
                 if sugestao:
                     ultimo = st.session_state.get("historico", [])
                     ultimo = ultimo[-1] if ultimo else None
@@ -264,12 +310,12 @@ with st.sidebar:
                     st.session_state["_sugestao_enviada"] = True
                     st.rerun()
                 else:
-                    st.warning("Escreva algo antes de enviar.")
+                    st.warning(T("escreva_algo"))
             if _sugestao_enviada:
-                st.success("Recebido — obrigado! Cada sugestão é lida pessoalmente.")
+                st.success(T("sugestao_ok"))
 
     with st.container(border=True, key="caixa_limpar"):
-        if st.button("Limpar conversa"):
+        if st.button(T("limpar")):
             st.session_state.historico = []
             st.rerun()
 
@@ -279,9 +325,9 @@ st.markdown(
     "<span style='border:1px solid var(--text-color-light,#808495); "
     "color:var(--text-color-light,#808495); border-radius:999px; "
     "padding:0.1rem 0.55rem; font-size:0.7rem; font-weight:600; "
-    "letter-spacing:0.02em; white-space:nowrap;'>Assistente Virtual de IA</span>"
+    f"letter-spacing:0.02em; white-space:nowrap;'>{T('selo_ia')}</span>"
     "<span style='color:var(--text-color-light,#808495); font-size:0.95rem;'>"
-    "Pergunte algo à luz da Filosofia Chabad.</span>"
+    f"{T('cabecalho')}</span>"
     "</div>",
     unsafe_allow_html=True,
 )
@@ -297,10 +343,25 @@ def _exibir_relacoes(relacoes: dict) -> None:
     for c in relacoes["canais"]:
         linhas.append(f"- {c['origem']} → {c['destino']} (CANALIZA)")
     for g in relacoes["governancas"]:
-        linhas.append(f"- {g['origem']} governa {g['destino']} (GOVERNA)")
+        linhas.append(f"- {g['origem']} {T('rel_governa')} {g['destino']} (GOVERNA)")
     if linhas:
-        st.write("**Relações estruturais do grafo:**")
+        st.write(f"**{T('rot_relacoes')}:**")
         st.markdown("\n".join(linhas))
+
+
+def _exibir_classificacao(nivel_turno: int, c: dict, relacoes: dict, chunks: list[dict]) -> None:
+    with st.expander(T("classificacao_fontes")):
+        st.write(f"**{T('rot_nivel')}:** {T(f'nivel_{nivel_turno}')}")
+        st.write(f"**{T('rot_lacuna')}:** {c['protocolo_lacuna']}")
+        st.write(f"**{T('rot_sefirot')}:** {', '.join(c['sefirot']) or '—'}")
+        st.write(f"**{T('rot_entidades')}:** {', '.join(c['entidades']) or '—'}")
+        st.write(f"**{T('rot_temas')}:** {', '.join(c['temas']) or '—'}")
+        st.write(f"**{T('rot_justificativa')}:** {c['justificativa']}")
+        _exibir_relacoes(relacoes)
+        if chunks:
+            st.write(f"**{T('rot_trechos')}:**")
+            for chunk in chunks:
+                st.markdown(f"- {chunk['texto'][:150]}…")
 
 
 def _exibir_feedback(indice: int, pergunta: str, resposta: str) -> None:
@@ -324,7 +385,7 @@ def _exibir_feedback(indice: int, pergunta: str, resposta: str) -> None:
     if valor == 0:
         chave_comentario = f"feedback_comentario_{indice}"
         chave_comentario_enviado = f"feedback_comentario_enviado_{indice}"
-        comentario = st.text_input("O que faltou nesta resposta?", key=chave_comentario)
+        comentario = st.text_input(T("feedback_faltou"), key=chave_comentario)
         if comentario and st.session_state.get(chave_comentario_enviado) != comentario:
             salvar_feedback(
                 avaliacao="Ruim", sugestao=comentario,
@@ -338,104 +399,81 @@ for _indice_turno, turno in enumerate(st.session_state.historico):
         st.markdown(turno["pergunta"])
     with st.chat_message("assistant"):
         st.markdown(turno["resposta"])
-        with st.expander("Classificação e fontes"):
-            c = turno["classificacao"]
-            st.write(f"**Nível de resposta:** {turno['nivel_nome']}")
-            st.write(f"**Lacuna:** {c['protocolo_lacuna']}")
-            st.write(f"**Sefirot:** {', '.join(c['sefirot']) or '—'}")
-            st.write(f"**Entidades:** {', '.join(c['entidades']) or '—'}")
-            st.write(f"**Temas:** {', '.join(c['temas']) or '—'}")
-            st.write(f"**Justificativa:** {c['justificativa']}")
-            _exibir_relacoes(turno["relacoes_estruturais"])
-            if turno["chunks_usados"]:
-                st.write("**Trechos consultados:**")
-                for chunk in turno["chunks_usados"]:
-                    st.markdown(f"- {chunk['texto'][:150]}…")
+        _exibir_classificacao(turno["nivel"], turno["classificacao"],
+                              turno["relacoes_estruturais"], turno["chunks_usados"])
         _exibir_feedback(_indice_turno, turno["pergunta"], turno["resposta"])
 
 if not st.session_state.historico:
-    st.markdown(
-        "**Bem-vindo ao Mentor.** 👋\n\n"
-        "Faça qualquer pergunta sobre conduta, propósito ou dúvidas existenciais. "
-        "A resposta seguirá as Sefirot — as manifestações de D'us que formam tudo "
-        "o que existe, inclusive você — e buscará a essência do problema. Porque "
-        "quanto mais se entende a essência, melhor se resolve. E porque o bem-estar "
-        "físico, mental e espiritual depende da harmonia das suas Sefirot."
-    )
-    st.caption("Não sabe por onde começar? Toque em uma destas:")
-    PERGUNTAS_SUGERIDAS = [
-        "O que são as Sefirot e como a harmonia delas melhora meu bem-estar?",
-        "Por que procrastino, mesmo sabendo o que devo fazer?",
-        "Como lidar com a ansiedade sobre o futuro?",
-        "Qual é o sentido do meu trabalho?",
-    ]
+    st.markdown(T("boas_vindas"))
+    st.caption(T("sugestoes_legenda"))
     _colunas_sugestao = st.columns(4)
-    for _coluna, _pergunta_sugerida in zip(_colunas_sugestao, PERGUNTAS_SUGERIDAS):
+    for _i, (_coluna, _pergunta_sugerida) in enumerate(zip(_colunas_sugestao, T("perguntas_sugeridas"))):
         with _coluna:
-            if st.button(_pergunta_sugerida, key=f"sugestao_{_pergunta_sugerida}"):
+            if st.button(_pergunta_sugerida, key=f"sugestao_{_i}"):
                 st.session_state["pergunta_pendente"] = _pergunta_sugerida
                 st.rerun()
 
-PLACEHOLDERS_PERGUNTA = [
-    "O que é Sefirot? Como Sefirot podem ajudar a melhorar meu desempenho nos estudos?",
-    "Como harmonizar minhas Sefirot para ter mais bem-estar?",
-    "Por que procrastino, mesmo sabendo o que devo fazer?",
-    "Como lidar com uma mágoa antiga?",
-]
-if "placeholder_pergunta" not in st.session_state:
-    st.session_state["placeholder_pergunta"] = random.choice(PLACEHOLDERS_PERGUNTA)
+# Guarda só a posição sorteada, para o exemplo trocar de língua junto com a tela.
+if "placeholder_indice" not in st.session_state:
+    st.session_state["placeholder_indice"] = random.randrange(len(T("placeholders")))
 
-pergunta = st.chat_input(st.session_state["placeholder_pergunta"])
+# Teste usado por inteiro: o convite para assinar fica à vista e o campo, fechado.
+fim_do_teste = bool(uso) and teste_terminou(plano, uso)
+if fim_do_teste:
+    st.info(T("teste_fim").format(URL_PLANOS))
+pergunta = st.chat_input(T("placeholders")[st.session_state["placeholder_indice"]],
+                         disabled=fim_do_teste)
 pergunta_pendente = st.session_state.pop("pergunta_pendente", None)
-if pergunta_pendente:
+if pergunta_pendente and not fim_do_teste:
     pergunta = pergunta_pendente
 if pergunta:
     with st.chat_message("user"):
         st.markdown(pergunta)
     with st.chat_message("assistant"):
         try:
-            verificar_limite_diario(usuario_id)
-        except LimiteDiarioAtingido as e:
-            st.error(str(e))
+            verificar_limite(usuario_id, plano, nivel)
+        except LimiteIndisponivel:
+            st.error(T("limite_erro"))
+            st.stop()
+        except LimiteAtingido as e:
+            nome_nivel = T(f"nivel_{nivel}")
+            if e.motivo == "fim":
+                st.info(T("teste_fim").format(URL_PLANOS))
+            elif e.motivo == "dia":
+                st.info(T("limite_atingido").format(maximos["dia"]))
+            elif maximos["periodo"] == "total":
+                st.info(T("limite_teste_nivel").format(maximos["cota"][nivel], nome_nivel))
+            else:
+                st.info(T("limite_mes_nivel").format(maximos["cota"][nivel], nome_nivel))
             st.stop()
         try:
-            with st.spinner("Consultando as Sefirot..."):
-                classificacao, chunks_usados, relacoes_estruturais, gerador = gerar_resposta_stream(pergunta, nivel=nivel)
+            with st.spinner(T("consultando")):
+                classificacao, chunks_usados, relacoes_estruturais, gerador = gerar_resposta_stream(
+                    pergunta, nivel=nivel, lingua=st.session_state.lingua)
             # A partir daqui o texto vai aparecendo progressivamente (streaming),
             # em vez de ficar em silêncio pelos ~20s+ que a geração completa leva.
             resposta_texto = st.write_stream(gerador)
-            with st.expander("Classificação e fontes"):
-                st.write(f"**Nível de resposta:** {nivel_nome}")
-                st.write(f"**Lacuna:** {classificacao['protocolo_lacuna']}")
-                st.write(f"**Sefirot:** {', '.join(classificacao['sefirot']) or '—'}")
-                st.write(f"**Entidades:** {', '.join(classificacao['entidades']) or '—'}")
-                st.write(f"**Temas:** {', '.join(classificacao['temas']) or '—'}")
-                st.write(f"**Justificativa:** {classificacao['justificativa']}")
-                _exibir_relacoes(relacoes_estruturais)
-                if chunks_usados:
-                    st.write("**Trechos consultados:**")
-                    for chunk in chunks_usados:
-                        st.markdown(f"- {chunk['texto'][:150]}…")
+            _exibir_classificacao(nivel, classificacao, relacoes_estruturais, chunks_usados)
         except TetoDeCustoAtingido as e:
             # verificar_teto() passou a ser chamado de verdade dentro de
             # _preparar_geracao() (2026-08-12) — antes existia mas nunca
             # bloqueava nada.
-            st.error(str(e))
+            st.error(T("limite_erro") if e.__cause__ else T("teto_atingido").format(EMAIL_CONTATO))
             st.stop()
         except ErroOpenRouter as e:
             sentry_sdk.capture_exception(e)
-            st.error(f"Não consegui gerar uma resposta agora: {e}")
+            st.error(T("erro_geracao"))
             st.stop()
-        # Só registra a pergunta pro teto diário DEPOIS de gerar com sucesso
-        # — uma falha da OpenRouter não deveria consumir a cota do usuário.
-        registrar_pergunta(usuario_id)
+        # Só registra a pergunta DEPOIS de gerar com sucesso — uma falha da
+        # OpenRouter não deveria consumir a cota do usuário.
+        registrar_pergunta(usuario_id, nivel)
     st.session_state.historico.append({
         "pergunta": pergunta,
         "resposta": resposta_texto,
         "classificacao": classificacao,
         "chunks_usados": chunks_usados,
         "relacoes_estruturais": relacoes_estruturais,
-        "nivel_nome": nivel_nome,
+        "nivel": nivel,
     })
     # Sem isso, a sidebar (renderizada ANTES deste bloco no script) mostra
     # o contador de "perguntas hoje" de uma rodada atrás — achado real
