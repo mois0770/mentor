@@ -107,6 +107,7 @@ def _verificar_senha() -> bool:
         )
     with col_lingua:
         _seletor_lingua()
+        tela_conta.botao_site(T)
 
     st.markdown(T("apresentacao"))
     st.markdown(T("beneficios"))
@@ -247,6 +248,7 @@ with st.sidebar:
     st.markdown(ESPACAMENTO_CSS, unsafe_allow_html=True)
     st.markdown(CAIXAS_CSS, unsafe_allow_html=True)
 
+    tela_conta.botao_site(T)
     _seletor_lingua()
     try:
         uso = contagem(usuario_id, plano)

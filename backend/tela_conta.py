@@ -18,6 +18,20 @@ from backend.conta import (
 )
 
 
+URL_SITE = "https://bussoladamente.com.br"
+
+
+def botao_site(T) -> None:
+    """Botão de volta à página inicial do site. Link HTML com target="_top": no
+    Streamlit Cloud o app roda dentro de um iframe, e st.link_button abriria
+    outra aba."""
+    st.markdown(
+        f'<a href="{URL_SITE}" target="_top" style="display:inline-block; padding:.3rem .85rem; '
+        'border:1px solid #B8860B; border-radius:999px; text-decoration:none; color:#1F3A5F; '
+        f'font-weight:600; font-size:.9rem; white-space:nowrap;">{T("voltar_site")}</a>',
+        unsafe_allow_html=True)
+
+
 def _erro(T, e: Exception) -> None:
     if isinstance(e, ContaIndisponivel):
         st.error(T("conta_indisponivel"))
