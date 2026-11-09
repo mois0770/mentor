@@ -38,6 +38,11 @@ class ErroConta(Exception):
         self.codigo = codigo
 
 
+# O Supabase só responde depois que o SMTP (Gmail) aceita o e-mail, o que às
+# vezes passa de 20 s.
+ESPERA_ENVIO = 60
+
+
 def _destino() -> tuple[str, dict]:
     config = get_supabase_config()
     if not config:
@@ -70,13 +75,14 @@ def _traduzir_erro(resp: requests.Response) -> ErroConta:
     return ErroConta("outro")
 
 
-def _pedir(metodo: str, caminho: str, corpo: dict, token: str | None = None, params: dict | None = None) -> dict:
+def _pedir(metodo: str, caminho: str, corpo: dict, token: str | None = None, params: dict | None = None,
+           espera: int = 15) -> dict:
     url, cabecalho = _destino()
     if token:
         cabecalho = {**cabecalho, "Authorization": f"Bearer {token}"}
     try:
         resp = requests.request(metodo, f"{url}/{caminho}", headers=cabecalho, json=corpo,
-                                params=params, timeout=15)
+                                params=params, timeout=espera)
     except requests.RequestException as e:
         raise ContaIndisponivel from e
     if resp.status_code >= 500:
@@ -112,11 +118,11 @@ def criar(email: str, senha: str) -> None:
     revelar quem tem conta)."""
     if len(senha) < SENHA_MINIMA:
         raise ErroConta("senha_fraca")
-    _pedir("POST", "signup", {"email": _email(email), "password": senha})
+    _pedir("POST", "signup", {"email": _email(email), "password": senha}, espera=ESPERA_ENVIO)
 
 
 def reenviar_codigo(email: str) -> None:
-    _pedir("POST", "resend", {"type": "signup", "email": _email(email)})
+    _pedir("POST", "resend", {"type": "signup", "email": _email(email)}, espera=ESPERA_ENVIO)
 
 
 def confirmar(email: str, codigo: str) -> dict:
@@ -127,7 +133,7 @@ def confirmar(email: str, codigo: str) -> dict:
 
 def pedir_nova_senha(email: str) -> None:
     """Manda o código para trocar a senha (nada, se não houver conta)."""
-    _pedir("POST", "recover", {"email": _email(email)})
+    _pedir("POST", "recover", {"email": _email(email)}, espera=ESPERA_ENVIO)
 
 
 def trocar_senha(email: str, codigo: str, nova_senha: str) -> dict:
