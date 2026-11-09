@@ -22,13 +22,14 @@ URL_SITE = "https://bussoladamente.com.br"
 
 
 def botao_site(T, direita: bool = False) -> None:
-    """Botão para a página inicial do site, em outra aba: no Streamlit Cloud o
-    app roda dentro de um iframe que bloqueia trocar a página inteira
-    (target="_top" não fazia nada)."""
+    """Botão para a página inicial do site. No Streamlit Cloud o app roda dentro de um
+    iframe que não pode trocar a página inteira (target="_top" não fazia nada), então o site
+    abre numa aba com nome: os cliques seguintes reaproveitam essa aba em vez de abrir
+    outra. O site abre os apps do mesmo jeito (target="mentor" e "parceiro")."""
     alinhamento = "right" if direita else "left"
     st.markdown(
         f'<div style="text-align:{alinhamento}; margin-top:-.6rem;">'
-        f'<a href="{URL_SITE}" target="_blank" rel="noopener" style="display:inline-block; '
+        f'<a href="{URL_SITE}" target="bussoladamente" style="display:inline-block; '
         'padding:.3rem .85rem; border:1px solid #B8860B; border-radius:999px; text-decoration:none; '
         f'color:#1F3A5F; font-weight:600; font-size:.9rem; white-space:nowrap;">{T("voltar_site")}</a></div>',
         unsafe_allow_html=True)
