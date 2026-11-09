@@ -21,16 +21,38 @@ from backend.conta import (
 URL_SITE = "https://bussoladamente.com.br"
 
 
-def botao_site(T) -> None:
+def botao_site(T, direita: bool = False) -> None:
     """Botão para a página inicial do site, em outra aba: no Streamlit Cloud o
     app roda dentro de um iframe que bloqueia trocar a página inteira
     (target="_top" não fazia nada)."""
+    alinhamento = "right" if direita else "left"
     st.markdown(
-        f'<a href="{URL_SITE}" target="_blank" rel="noopener" style="display:inline-block; padding:.3rem .85rem; '
-        'border:1px solid #B8860B; border-radius:999px; text-decoration:none; color:#1F3A5F; '
-        f'font-weight:600; font-size:.9rem; white-space:nowrap;">{T("voltar_site")}</a>',
+        f'<div style="text-align:{alinhamento}; margin-top:-.6rem;">'
+        f'<a href="{URL_SITE}" target="_blank" rel="noopener" style="display:inline-block; '
+        'padding:.3rem .85rem; border:1px solid #B8860B; border-radius:999px; text-decoration:none; '
+        f'color:#1F3A5F; font-weight:600; font-size:.9rem; white-space:nowrap;">{T("voltar_site")}</a></div>',
         unsafe_allow_html=True)
 
+
+TOPO_CSS = """<style>
+@media (max-width: 640px) {
+  .st-key-topo [data-testid="stHorizontalBlock"] { flex-wrap: nowrap; }
+  .st-key-topo [data-testid="stColumn"] { min-width: 0 !important; width: auto !important; flex: 1 1 auto !important; }
+  .st-key-topo [data-testid="stColumn"]:first-child { display: none; }
+}
+</style>"""
+
+
+def topo(T, seletor_lingua) -> None:
+    """No alto, à direita: botão da página inicial do site ao lado da língua (também no
+    celular, onde o Streamlit empilharia as colunas)."""
+    st.markdown(TOPO_CSS, unsafe_allow_html=True)
+    with st.container(key="topo"):
+        _, site, lingua = st.columns([2.6, 1.1, 1.4], vertical_alignment="center")
+        with site:
+            botao_site(T, direita=True)
+        with lingua:
+            seletor_lingua()
 
 def _erro(T, e: Exception) -> None:
     if isinstance(e, ContaIndisponivel):

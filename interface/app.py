@@ -97,17 +97,13 @@ def _verificar_senha() -> bool:
     if st.session_state.pop("recusou_aceite", False):
         st.info(T("aceite_recusado"))
 
-    col_titulo, col_lingua = st.columns([4, 1])
-    with col_titulo:
-        st.markdown(
-            "<h1 style='margin:0;'>Mentor</h1>"
-            "<div style='color:var(--text-color-light,#808495); font-size:0.95rem; margin-top:0.1rem;'>"
-            f"{T('lema')}</div>",
-            unsafe_allow_html=True,
-        )
-    with col_lingua:
-        _seletor_lingua()
-        tela_conta.botao_site(T)
+    tela_conta.topo(T, _seletor_lingua)
+    st.markdown(
+        "<h1 style='margin:0;'>Mentor</h1>"
+        "<div style='color:var(--text-color-light,#808495); font-size:0.95rem; margin-top:0.1rem;'>"
+        f"{T('lema')}</div>",
+        unsafe_allow_html=True,
+    )
 
     st.markdown(T("apresentacao"))
     st.markdown(T("beneficios"))
@@ -140,11 +136,8 @@ def _tela_de_aceite() -> bool:
         st.error(T("aceite_erro"))
         return False
 
-    col_titulo, col_lingua = st.columns([4, 1])
-    with col_titulo:
-        st.markdown("<h1 style='margin:0;'>Mentor</h1>", unsafe_allow_html=True)
-    with col_lingua:
-        _seletor_lingua()
+    tela_conta.topo(T, _seletor_lingua)
+    st.markdown("<h1 style='margin:0;'>Mentor</h1>", unsafe_allow_html=True)
     st.subheader(T("aceite_titulo"))
     st.markdown(T("aceite_intro"))
     # Uma caixa para cada coisa: consentimento "específico e destacado" (art. 11, I).
@@ -248,8 +241,6 @@ with st.sidebar:
     st.markdown(ESPACAMENTO_CSS, unsafe_allow_html=True)
     st.markdown(CAIXAS_CSS, unsafe_allow_html=True)
 
-    tela_conta.botao_site(T)
-    _seletor_lingua()
     try:
         uso = contagem(usuario_id, plano)
     except LimiteIndisponivel:
@@ -321,6 +312,7 @@ with st.sidebar:
             st.session_state.historico = []
             st.rerun()
 
+tela_conta.topo(T, _seletor_lingua)
 st.markdown(
     "<div style='display:flex; align-items:baseline; gap:0.75rem; flex-wrap:wrap;'>"
     "<h1 style='margin:0;'>Mentor</h1>"
