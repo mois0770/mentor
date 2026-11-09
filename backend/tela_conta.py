@@ -22,11 +22,11 @@ URL_SITE = "https://bussoladamente.com.br"
 
 
 def botao_site(T) -> None:
-    """Botão de volta à página inicial do site. Link HTML com target="_top": no
-    Streamlit Cloud o app roda dentro de um iframe, e st.link_button abriria
-    outra aba."""
+    """Botão para a página inicial do site, em outra aba: no Streamlit Cloud o
+    app roda dentro de um iframe que bloqueia trocar a página inteira
+    (target="_top" não fazia nada)."""
     st.markdown(
-        f'<a href="{URL_SITE}" target="_top" style="display:inline-block; padding:.3rem .85rem; '
+        f'<a href="{URL_SITE}" target="_blank" rel="noopener" style="display:inline-block; padding:.3rem .85rem; '
         'border:1px solid #B8860B; border-radius:999px; text-decoration:none; color:#1F3A5F; '
         f'font-weight:600; font-size:.9rem; white-space:nowrap;">{T("voltar_site")}</a>',
         unsafe_allow_html=True)
