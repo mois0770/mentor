@@ -3,6 +3,7 @@ o código e criar senha nova. Cópia em App_02/parceiro/tela_conta.py; os
 textos (chaves iguais nos dois apps) ficam no textos.py de cada app."""
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from backend.conta import (
     SENHA_MINIMA,
@@ -22,17 +23,30 @@ URL_SITE = "https://bussoladamente.com.br"
 
 
 def botao_site(T, direita: bool = False) -> None:
-    """Botão para a página inicial do site. No Streamlit Cloud o app roda dentro de um
-    iframe que não pode trocar a página inteira (target="_top" não fazia nada), então o site
-    abre numa aba com nome: os cliques seguintes reaproveitam essa aba em vez de abrir
-    outra. O site abre os apps do mesmo jeito (target="mentor" e "parceiro")."""
+    """Botão para a página inicial do site, na mesma aba. No Streamlit Cloud o app roda
+    num iframe que não pode trocar a página inteira (target="_top" não fazia nada, e abas
+    novas se acumulavam a cada clique). Mas o iframe tem o mesmo endereço da página de
+    fora, então o botão (um componente com script) cria o link na página de fora e clica
+    nele de lá. Se não conseguir, abre o site em outra aba."""
     alinhamento = "right" if direita else "left"
-    st.markdown(
-        f'<div style="text-align:{alinhamento}; margin-top:-.6rem;">'
-        f'<a href="{URL_SITE}" target="bussoladamente" style="display:inline-block; '
-        'padding:.3rem .85rem; border:1px solid #B8860B; border-radius:999px; text-decoration:none; '
-        f'color:#1F3A5F; font-weight:600; font-size:.9rem; white-space:nowrap;">{T("voltar_site")}</a></div>',
-        unsafe_allow_html=True)
+    components.html(
+        f"""<div style="text-align:{alinhamento}; font-family:'Source Sans Pro',sans-serif;">
+<a id="site" href="{URL_SITE}" target="_blank" style="display:inline-block; padding:.3rem .85rem;
+ border:1px solid #B8860B; border-radius:999px; text-decoration:none; color:#1F3A5F;
+ font-weight:600; font-size:14px; white-space:nowrap;">{T("voltar_site")}</a></div>
+<script>
+document.getElementById("site").addEventListener("click", function (e) {{
+  try {{
+    const fora = window.top.document;
+    const link = fora.createElement("a");
+    link.href = "{URL_SITE}";
+    fora.body.appendChild(link);
+    link.click();
+    e.preventDefault();
+  }} catch (erro) {{}}
+}});
+</script>""",
+        height=40)
 
 
 TOPO_CSS = """<style>
