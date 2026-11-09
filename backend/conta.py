@@ -140,7 +140,16 @@ def trocar_senha(email: str, codigo: str, nova_senha: str) -> dict:
     return conta
 
 
-def plano(conta_id: str) -> str:
-    """"assinante" ou "teste". Por enquanto toda conta por e-mail está no
-    teste; com a Kiwify, virá da assinatura."""
-    return "teste"
+def _testadores() -> set[str]:
+    """E-mails dos testadores convidados (lista `testadores` nos Secrets)."""
+    try:
+        import streamlit as st
+        return {e.strip().lower() for e in st.secrets.get("testadores", [])}
+    except Exception:
+        return set()
+
+
+def plano(conta_id: str, email: str = "") -> str:
+    """"livre" para os testadores convidados (lista `testadores` nos Secrets, sem limite
+    de vezes); senão "teste". Com a Kiwify, o assinante virá da assinatura."""
+    return "livre" if _email(email) in _testadores() else "teste"

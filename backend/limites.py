@@ -168,6 +168,9 @@ def registrar_custo(usd: float) -> None:
 LIMITES = {
     "assinante": {"dia": 3, "cota": {1: 10, 2: 15, 3: 25}, "periodo": "mes"},
     "teste": {"dia": 6, "cota": {1: 2, 2: 2, 3: 2}, "periodo": "total"},
+    # Testadores convidados (lista `testadores` nos Secrets, 09/11): sem limite de vezes.
+    # O uso continua registrado, e o teto de gasto diário continua valendo.
+    "livre": {"dia": None, "cota": {1: None, 2: None, 3: None}, "periodo": "mes"},
 }
 FUSO_HORARIO = ZoneInfo("America/Sao_Paulo")
 URL_PLANOS = "https://bussoladamente.com.br/#planos"
@@ -254,6 +257,8 @@ def verificar_limite(usuario_id: str, plano: str, nivel: int) -> dict:
     """Chamar ANTES de processar uma pergunta nova. Devolve a contagem atual;
     levanta LimiteAtingido ou LimiteIndisponivel."""
     maximos = LIMITES[plano]
+    if maximos["dia"] is None:
+        return {}
     uso = contagem(usuario_id, plano)
     if teste_terminou(plano, uso):
         raise LimiteAtingido("fim")

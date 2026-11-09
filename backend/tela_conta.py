@@ -89,7 +89,7 @@ def _ir(etapa: str | None, email: str | None = None) -> None:
 
 def _dentro(conta: dict) -> dict:
     st.session_state.pop("conta_etapa", None)
-    return {"id": conta["id"], "email": conta["email"], "plano": plano(conta["id"])}
+    return {"id": conta["id"], "email": conta["email"], "plano": plano(conta["id"], conta["email"])}
 
 
 def tela(T, legado) -> dict | None:

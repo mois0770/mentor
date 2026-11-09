@@ -245,7 +245,9 @@ with st.sidebar:
         uso = contagem(usuario_id, plano)
     except LimiteIndisponivel:
         uso = None   # o aviso aparece ao perguntar (verificar_limite falha fechada)
-    if uso and maximos["periodo"] == "total":
+    if maximos["dia"] is None:
+        pass   # testador convidado: sem contador
+    elif uso and maximos["periodo"] == "total":
         st.caption(T("teste_contador").format(sum(uso["cota"].values()), sum(maximos["cota"].values())))
     elif uso:
         st.caption(T("perguntas_hoje").format(uso["dia"], maximos["dia"]))
@@ -261,7 +263,7 @@ with st.sidebar:
         def _rotulo_nivel(n: int, textos=TEXTOS[st.session_state.lingua]) -> str:
             """Nome do nível com o que resta no mês (ou no teste)."""
             nome = textos[f"nivel_{n}"]
-            if not uso:
+            if not uso or maximos["dia"] is None:
                 return nome
             chave = "nivel_restam_teste" if maximos["periodo"] == "total" else "nivel_restam"
             return textos[chave].format(nome, max(0, maximos["cota"][n] - uso["cota"][n]))
