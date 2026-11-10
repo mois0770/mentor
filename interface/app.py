@@ -175,14 +175,10 @@ maximos = LIMITES[plano]
 
 @st.cache_resource
 def _garantir_indice() -> None:
-    """Sem Qdrant configurado, o índice é o ChromaDB local, e no Streamlit
-    Community Cloud o container sobe do zero a cada deploy — data/chroma/
-    (gitignored, nunca commitado) não existe lá, por isso reconstrói a
-    partir do corpus_confirmado.json (esse sim commitado) se estiver ausente
-    ou desatualizado. Com Qdrant configurado (ver config.get_qdrant_config)
-    ou com o índice local já pronto, isso é só uma checagem rápida de
-    contagem, não refaz nada. `st.cache_resource` garante que isso roda uma
-    vez por processo, não a cada pergunta."""
+    """Confere se o índice vetorial (pipeline/vetores.npz, commitado) bate com
+    o corpus_confirmado.json; se não bater, refaz os vetores (ver
+    pipeline/vetorizar.py). Não depende de serviço de fora. `st.cache_resource`
+    garante que isso roda uma vez por processo, não a cada pergunta."""
     import json
 
     from pipeline.vetorizar import CORPUS_JSON, contagem_atual, popular_indice

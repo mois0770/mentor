@@ -28,6 +28,7 @@ Arquivo principal: `interface/app.py`. A chave da OpenRouter é lida de
 (caso do Cloud, onde o repositório é a única coisa que sobe) — configurar em
 Settings → Secrets do app no painel do Streamlit Cloud.
 
-O índice ChromaDB (`data/chroma/`, gitignored) é reconstruído automaticamente
-a partir de `pipeline/corpus_confirmado.json` (esse sim versionado) na
-primeira execução do container.
+O índice vetorial é o arquivo `pipeline/vetores.npz` (versionado), e a busca é
+feita na memória, sem serviço de fora. Depois de mudar o
+`pipeline/corpus_confirmado.json`, rodar `python pipeline/vetorizar.py` e
+commitar o `vetores.npz` novo.

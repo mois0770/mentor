@@ -210,9 +210,8 @@ contra o checklist do prompt fixo (ver docstring do arquivo).
 Interface Streamlit com streaming (`gerar_resposta_stream` +
 `st.write_stream`). Sidebar: seletor de nível de resposta (sempre visível
 antes de perguntar) e formulário de feedback. `_garantir_indice()`
-reconstrói o ChromaDB a partir de `corpus_confirmado.json` se ausente ou
-desatualizado (necessário no Streamlit Cloud, onde `data/chroma/` não é
-versionado e o container sobe do zero a cada deploy). `ErroOpenRouter` vira
+confere se `pipeline/vetores.npz` (índice vetorial versionado, busca na
+memória) bate com `corpus_confirmado.json` e só refaz os vetores se não bater. `ErroOpenRouter` vira
 `st.error()` amigável em vez da tela de traceback do Streamlit.
 
 ### `app_1.py` (variante sem streaming)

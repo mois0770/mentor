@@ -1,39 +1,36 @@
 """Gera embeddings (OpenRouter) para os chunks de corpus_confirmado.json e
-grava no índice vetorial — Qdrant Cloud quando configurado (QDRANT_URL/
-QDRANT_API_KEY, ver config.get_qdrant_config), senão ChromaDB local (mesmo
-fallback já usado em backend/limites.py pro Supabase).
+grava o índice vetorial num arquivo do próprio app, pipeline/vetores.npz
+(commitado). A busca é feita na memória: com 1532 chunks, comparar a pergunta
+com todos leva milésimos de segundo.
 
-Migração 2026-08-12: portado do padrão já validado no Mashpia (achado real
-2026-08-10: data/chroma/ NÃO sobrevive a reboot/redeploy no Streamlit
-Community Cloud — cada reboot disparava reembedding automático do corpus
-inteiro). Reaproveita o MESMO cluster Qdrant do Mashpia, com coleção
-separada (mentor_chunks — antes disso, por herança de cópia do Mashpia,
-essa constante chegou a apontar por engano pra "mashpia_chunks", corrigido
-aqui).
+2026-11-09: antes, o índice ficava no Qdrant Cloud (e, sem ele, num ChromaDB
+local, que não sobrevive a reboot no Streamlit Cloud). A chave do Qdrant
+parou de valer sem aviso, e o próximo Reboot teria derrubado o Mentor; com o
+arquivo, o app não depende de nenhum serviço de fora para buscar.
 
-Campos de metadado que são listas (temas, sefirot_define, sefirot_expressa,
-entidades) são gravados como string separada por vírgula em ambos os
-backends.
+Depois de mudar o corpus, rodar `python pipeline/vetorizar.py` e commitar o
+vetores.npz. Se o arquivo não bater com o corpus, contagem_atual() devolve 0
+e o app refaz os vetores na memória ao subir (lento e com custo; é só uma
+rede de segurança).
 """
 
+import hashlib
 import json
 import sys
 import time
+from functools import lru_cache
 from pathlib import Path
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from config import CHROMA_DIR, EMBEDDING_MODEL, get_qdrant_config
+from config import EMBEDDING_MODEL
 from backend.openrouter_client import post_com_retry
 from grafo.schema import CONCEITOS_ESTRUTURAIS
 
 CORPUS_JSON = Path(__file__).resolve().parent / "corpus_confirmado.json"
-NOME_COLECAO = "mentor_chunks"
+VETORES_NPZ = Path(__file__).resolve().parent / "vetores.npz"
 TAMANHO_LOTE = 50
-
-# Dimensão de saída do openai/text-embedding-3-large — usado só pra criar a
-# coleção no Qdrant, que precisa do tamanho do vetor de antemão (ChromaDB
-# infere sozinho, não precisa disso).
-DIMENSAO_EMBEDDING = 3072
 
 
 def embed_lote(textos: list[str]) -> list[list[float]]:
@@ -75,192 +72,86 @@ def _metadados_chunk(c: dict) -> dict:
     }
 
 
-# --- Backend Qdrant ----------------------------------------------------
+# --- Índice em arquivo ---------------------------------------------------
 
-def _cliente_qdrant():
-    from qdrant_client import QdrantClient
-    url, chave = get_qdrant_config()
-    return QdrantClient(url=url, api_key=chave)
-
-
-def _uuid_do_chunk(chunk_id: str) -> str:
-    """Qdrant só aceita ID de ponto inteiro ou UUID — os ids do corpus são
-    strings arbitrárias. Gera um UUID determinístico a partir da string
-    (mesmo id sempre vira o mesmo UUID, upsert continua idempotente) e
-    guarda o id original no payload ("id_original")."""
-    import uuid
-    return str(uuid.uuid5(uuid.NAMESPACE_URL, chunk_id))
+def _assinatura(chunks: list[dict]) -> str:
+    """Muda quando muda o id ou o texto de qualquer chunk (ou a ordem)."""
+    h = hashlib.sha256()
+    for c in chunks:
+        h.update(c["id"].encode() + b"\0" + c["texto"].encode() + b"\0")
+    return h.hexdigest()
 
 
-def _popular_qdrant(chunks: list[dict]) -> None:
-    from qdrant_client import models
+def _chunks() -> list[dict]:
+    return json.loads(CORPUS_JSON.read_text(encoding="utf-8"))["chunks"]
 
-    cliente = _cliente_qdrant()
-    if not cliente.collection_exists(NOME_COLECAO):
-        cliente.create_collection(
-            NOME_COLECAO,
-            vectors_config=models.VectorParams(size=DIMENSAO_EMBEDDING, distance=models.Distance.COSINE),
-        )
 
+def _normalizar(matriz: np.ndarray) -> np.ndarray:
+    return matriz / np.linalg.norm(matriz, axis=1, keepdims=True)
+
+
+def _vetorizar(chunks: list[dict]) -> np.ndarray:
+    vetores = []
     total = len(chunks)
     for inicio in range(0, total, TAMANHO_LOTE):
-        lote = chunks[inicio:inicio + TAMANHO_LOTE]
-        textos = [c["texto"] for c in lote]
-        embeddings = embed_lote(textos)
-
-        cliente.upsert(
-            collection_name=NOME_COLECAO,
-            points=[
-                models.PointStruct(
-                    id=_uuid_do_chunk(c["id"]),
-                    vector=emb,
-                    payload={"id_original": c["id"], "texto": c["texto"], **_metadados_chunk(c)},
-                )
-                for c, emb in zip(lote, embeddings)
-            ],
-        )
-        print(f"  {min(inicio + TAMANHO_LOTE, total)}/{total} chunks vetorizados (Qdrant)")
+        vetores.extend(embed_lote([c["texto"] for c in chunks[inicio:inicio + TAMANHO_LOTE]]))
+        print(f"  {min(inicio + TAMANHO_LOTE, total)}/{total} chunks vetorizados")
         time.sleep(0.2)
-
-    ids_atuais = {_uuid_do_chunk(c["id"]) for c in chunks}
-    ids_na_colecao: set[str] = set()
-    deslocamento = None
-    while True:
-        pontos, deslocamento = cliente.scroll(
-            NOME_COLECAO, limit=1000, offset=deslocamento, with_payload=False, with_vectors=False,
-        )
-        ids_na_colecao.update(str(p.id) for p in pontos)
-        if deslocamento is None:
-            break
-    orfaos = list(ids_na_colecao - ids_atuais)
-    if orfaos:
-        cliente.delete(NOME_COLECAO, points_selector=orfaos)
-        print(f"Removidos {len(orfaos)} chunks órfãos (Qdrant).")
-
-    total_final = cliente.count(NOME_COLECAO).count
-    print(f"Concluído: {total_final} chunks na coleção '{NOME_COLECAO}' (Qdrant)")
+    return _normalizar(np.asarray(vetores, dtype=np.float32))
 
 
-# --- Backend ChromaDB local (fallback sem Qdrant configurado) ----------
+@lru_cache(maxsize=1)
+def _indice() -> tuple[list[dict], np.ndarray]:
+    """(itens, vetores normalizados em float32), na ordem do corpus. Cada item
+    tem o mesmo formato que a busca devolvia com o Qdrant."""
+    chunks = _chunks()
+    dados = np.load(VETORES_NPZ)
+    if str(dados["assinatura"]) != _assinatura(chunks):
+        raise ValueError("vetores.npz não corresponde ao corpus_confirmado.json")
+    itens = [{"id_original": c["id"], "texto": c["texto"], **_metadados_chunk(c)} for c in chunks]
+    return itens, dados["vetores"].astype(np.float32)
 
-def _popular_chroma(chunks: list[dict]) -> None:
-    import chromadb
-
-    CHROMA_DIR.mkdir(parents=True, exist_ok=True)
-    cliente = chromadb.PersistentClient(path=str(CHROMA_DIR))
-    colecao = cliente.get_or_create_collection(NOME_COLECAO)
-
-    total = len(chunks)
-    for inicio in range(0, total, TAMANHO_LOTE):
-        lote = chunks[inicio:inicio + TAMANHO_LOTE]
-        textos = [c["texto"] for c in lote]
-        embeddings = embed_lote(textos)
-
-        colecao.upsert(
-            ids=[c["id"] for c in lote],
-            embeddings=embeddings,
-            documents=textos,
-            metadatas=[_metadados_chunk(c) for c in lote],
-        )
-        print(f"  {min(inicio + TAMANHO_LOTE, total)}/{total} chunks vetorizados (Chroma local)")
-        time.sleep(0.2)
-
-    # upsert só adiciona/atualiza — nunca remove. Se um documento saiu do
-    # corpus, seus chunks antigos ficam órfãos na coleção para sempre sem isto.
-    ids_atuais = {c["id"] for c in chunks}
-    ids_na_colecao = set(colecao.get(include=[])["ids"])
-    orfaos = list(ids_na_colecao - ids_atuais)
-    if orfaos:
-        colecao.delete(ids=orfaos)
-        print(f"Removidos {len(orfaos)} chunks órfãos (documentos que saíram do corpus).")
-
-    print(f"Concluído: {colecao.count()} chunks na coleção '{NOME_COLECAO}' em {CHROMA_DIR}")
-
-
-# --- Interface pública, agnóstica de backend ----------------------------
 
 def popular_indice() -> None:
-    corpus = json.loads(CORPUS_JSON.read_text(encoding="utf-8"))
-    chunks = corpus["chunks"]
-    if get_qdrant_config():
-        _popular_qdrant(chunks)
-    else:
-        _popular_chroma(chunks)
+    """Vetoriza o corpus inteiro e grava vetores.npz (float16: ~9 MB)."""
+    chunks = _chunks()
+    vetores = _vetorizar(chunks)
+    np.savez(VETORES_NPZ, vetores=vetores.astype(np.float16), assinatura=np.array(_assinatura(chunks)))
+    _indice.cache_clear()
+    print(f"Concluído: {len(chunks)} chunks em {VETORES_NPZ.name}")
 
 
 def contagem_atual() -> int:
-    if get_qdrant_config():
-        cliente = _cliente_qdrant()
-        if not cliente.collection_exists(NOME_COLECAO):
-            return 0
-        return cliente.count(NOME_COLECAO).count
-
-    if not CHROMA_DIR.exists():
-        return 0
-    import chromadb
-    cliente = chromadb.PersistentClient(path=str(CHROMA_DIR))
+    """Número de chunks no índice; 0 se o arquivo falta ou não bate com o corpus."""
     try:
-        return cliente.get_collection(NOME_COLECAO).count()
-    except Exception:
+        return len(_indice()[0])
+    except (OSError, KeyError, ValueError):
         return 0
 
 
 def todas_metadatas() -> list[dict]:
     """Usado por backend/adam_kadmon.py (_taxa_base_tema)."""
-    if get_qdrant_config():
-        cliente = _cliente_qdrant()
-        metadatas = []
-        deslocamento = None
-        while True:
-            pontos, deslocamento = cliente.scroll(
-                NOME_COLECAO, limit=1000, offset=deslocamento, with_payload=True, with_vectors=False,
-            )
-            metadatas.extend(p.payload for p in pontos)
-            if deslocamento is None:
-                break
-        return metadatas
-
-    import chromadb
-    cliente = chromadb.PersistentClient(path=str(CHROMA_DIR))
-    return cliente.get_collection(NOME_COLECAO).get(include=["metadatas"])["metadatas"]
+    return list(_indice()[0])
 
 
 def buscar_por_embeddings(embeddings: list[list[float]], n: int) -> list[list[dict]]:
     """Busca de similaridade — para CADA embedding de consulta, devolve uma
     lista de até n resultados {"id", "texto", "distancia", "meta"}, MENOR
-    distância = mais parecido (convenção do ChromaDB; Qdrant devolve
-    similaridade de cosseno, MAIOR = mais parecido, convertido via
-    `1 - score` pra manter a mesma convenção nos dois backends)."""
-    if get_qdrant_config():
-        cliente = _cliente_qdrant()
-        resultados = []
-        for emb in embeddings:
-            pontos = cliente.query_points(NOME_COLECAO, query=emb, limit=n, with_payload=True).points
-            resultados.append([
-                {
-                    "id": p.payload["id_original"],
-                    "texto": p.payload["texto"],
-                    "distancia": 1 - p.score,
-                    "meta": p.payload,
-                }
-                for p in pontos
-            ])
-        return resultados
-
-    import chromadb
-    cliente = chromadb.PersistentClient(path=str(CHROMA_DIR))
-    colecao = cliente.get_collection(NOME_COLECAO)
-    resultado = colecao.query(query_embeddings=embeddings, n_results=n)
+    distância = mais parecido (distância de cosseno, 1 - similaridade, a
+    mesma convenção de quando o índice era o Qdrant)."""
+    itens, vetores = _indice()
+    consultas = _normalizar(np.asarray(embeddings, dtype=np.float32))
     resultados = []
-    for busca in range(len(resultado["ids"])):
+    for similaridades in consultas @ vetores.T:
+        melhores = np.argsort(-similaridades)[:n]
         resultados.append([
             {
-                "id": resultado["ids"][busca][i],
-                "texto": resultado["documents"][busca][i],
-                "distancia": resultado["distances"][busca][i],
-                "meta": resultado["metadatas"][busca][i],
+                "id": itens[i]["id_original"],
+                "texto": itens[i]["texto"],
+                "distancia": float(1 - similaridades[i]),
+                "meta": itens[i],
             }
-            for i in range(len(resultado["ids"][busca]))
+            for i in melhores
         ])
     return resultados
 

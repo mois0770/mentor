@@ -5,7 +5,6 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
-CHROMA_DIR = DATA_DIR / "chroma"
 
 _KEY_FILE = BASE_DIR / "Openrouter_Ket.txt"
 
@@ -53,32 +52,6 @@ def get_supabase_config() -> tuple[str, str] | None:
         pass
 
     _arquivo = BASE_DIR / "Supabase_Key.txt"
-    if _arquivo.exists():
-        linhas = _arquivo.read_text().strip().splitlines()
-        if len(linhas) >= 2:
-            return linhas[0].strip(), linhas[1].strip()
-
-    return None
-
-
-def get_qdrant_config() -> tuple[str, str] | None:
-    """Mesmo padrão de get_supabase_config(). Retorna (url, chave) ou None se
-    não configurado — pipeline/vetorizar.py cai de volta pro ChromaDB local
-    nesse caso. Reaproveita o MESMO cluster Qdrant do Mashpia (coleção
-    separada, mentor_chunks) — decisão explícita do usuário, 2026-08-12."""
-    url = os.environ.get("QDRANT_URL")
-    chave = os.environ.get("QDRANT_API_KEY")
-    if url and chave:
-        return url, chave
-
-    try:
-        import streamlit as st
-        if "QDRANT_URL" in st.secrets and "QDRANT_API_KEY" in st.secrets:
-            return st.secrets["QDRANT_URL"], st.secrets["QDRANT_API_KEY"]
-    except Exception:
-        pass
-
-    _arquivo = BASE_DIR / "Qdrant_Key.txt"
     if _arquivo.exists():
         linhas = _arquivo.read_text().strip().splitlines()
         if len(linhas) >= 2:
