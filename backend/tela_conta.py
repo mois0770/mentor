@@ -51,7 +51,7 @@ document.getElementById("site").addEventListener("click", function (e) {{
 
 TOPO_CSS = """<style>
 /* Menos espaço em branco no alto da página e da coluna da esquerda. */
-.stMainBlockContainer { padding-top: 3.5rem; }
+.stMainBlockContainer { padding-top: 4.1rem; }  /* a barra do Streamlit (Share) tem 3,75rem */
 [data-testid="stSidebarHeader"] { height: 2.5rem; padding-top: .5rem; padding-bottom: 0; }
 [data-testid="stSidebarContent"], [data-testid="stSidebarUserContent"] { padding-top: 0; }
 /* Os blocos que só trazem <style> não ocupam lugar (o estilo continua valendo). */
@@ -59,12 +59,36 @@ TOPO_CSS = """<style>
 </style>"""
 
 
-def topo(T, seletor_lingua) -> None:
+MARCA_CSS = """<style>
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600;700&display=swap');
+/* Faixa do nome, como o topo do site: azul, borda dourada embaixo, letra creme. */
+.marca-app { display: flex; align-items: center; gap: .7rem; background: #1F3A5F;
+             border-bottom: 5px solid #B8860B; border-radius: 12px; padding: .45rem 1.1rem; }
+.marca-app svg { width: 42px; height: 42px; flex: none; }
+.marca-app span { font-family: "Source Serif 4", Georgia, serif; color: #F7EFD9;
+                  font-size: 2.2rem; font-weight: 700; letter-spacing: .03em; line-height: 1.15; }
+</style>"""
+
+BUSSOLA_SVG = """<svg viewBox="0 0 64 64" aria-hidden="true">
+<circle cx="32" cy="32" r="29" fill="none" stroke="#B8860B" stroke-width="3"/>
+<polygon points="32,7 39,32 32,57 25,32" fill="#F7EFD9"/>
+<polygon points="32,7 39,32 25,32" fill="#B8860B"/>
+<circle cx="32" cy="32" r="3" fill="#1F3A5F"/></svg>"""
+
+
+def topo(T, seletor_lingua, nome: str | None = None) -> None:
     """No alto, à direita: botão da página inicial do site ao lado da língua, com
-    larguras fixas (com colunas, o botão era cortado e encostava na língua)."""
+    larguras fixas (com colunas, o botão era cortado e encostava na língua).
+    Com `nome`, a faixa do nome (como o topo do site) ocupa o resto da mesma
+    linha, à esquerda — sem uma linha só para os botões acima do título."""
     st.markdown(TOPO_CSS, unsafe_allow_html=True)
+    if nome:
+        st.markdown(MARCA_CSS, unsafe_allow_html=True)
     with st.container(key="topo", horizontal=True, horizontal_alignment="right",
                       vertical_alignment="center", gap="small"):
+        if nome:
+            st.markdown(f'<div class="marca-app">{BUSSOLA_SVG}<span>{nome}</span></div>',
+                        unsafe_allow_html=True, width="stretch")
         botao_site(T, direita=True)
         seletor_lingua()
 

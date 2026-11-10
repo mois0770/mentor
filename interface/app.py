@@ -97,9 +97,8 @@ def _verificar_senha() -> bool:
     if st.session_state.pop("recusou_aceite", False):
         st.info(T("aceite_recusado"))
 
-    tela_conta.topo(T, _seletor_lingua)
+    tela_conta.topo(T, _seletor_lingua, "Mentor")
     st.markdown(
-        "<h1 style='margin:0;'>Mentor</h1>"
         "<div style='color:var(--text-color-light,#808495); font-size:0.95rem; margin-top:0.1rem;'>"
         f"{T('lema')}</div>",
         unsafe_allow_html=True,
@@ -136,8 +135,7 @@ def _tela_de_aceite() -> bool:
         st.error(T("aceite_erro"))
         return False
 
-    tela_conta.topo(T, _seletor_lingua)
-    st.markdown("<h1 style='margin:0;'>Mentor</h1>", unsafe_allow_html=True)
+    tela_conta.topo(T, _seletor_lingua, "Mentor")
     st.subheader(T("aceite_titulo"))
     st.markdown(T("aceite_intro"))
     # Uma caixa para cada coisa: consentimento "específico e destacado" (art. 11, I).
@@ -310,10 +308,9 @@ with st.sidebar:
             st.session_state.historico = []
             st.rerun()
 
-tela_conta.topo(T, _seletor_lingua)
+tela_conta.topo(T, _seletor_lingua, "Mentor")
 st.markdown(
     "<div style='display:flex; align-items:baseline; gap:0.75rem; flex-wrap:wrap;'>"
-    "<h1 style='margin:0;'>Mentor</h1>"
     "<span style='border:1px solid var(--text-color-light,#808495); "
     "color:var(--text-color-light,#808495); border-radius:999px; "
     "padding:0.1rem 0.55rem; font-size:0.7rem; font-weight:600; "
