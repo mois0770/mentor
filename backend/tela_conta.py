@@ -46,28 +46,27 @@ document.getElementById("site").addEventListener("click", function (e) {{
   }} catch (erro) {{}}
 }});
 </script>""",
-        height=40)
+        width=180, height=40)
 
 
 TOPO_CSS = """<style>
-@media (max-width: 640px) {
-  .st-key-topo [data-testid="stHorizontalBlock"] { flex-wrap: nowrap; }
-  .st-key-topo [data-testid="stColumn"] { min-width: 0 !important; width: auto !important; flex: 1 1 auto !important; }
-  .st-key-topo [data-testid="stColumn"]:first-child { display: none; }
-}
+/* Menos espaço em branco no alto da página e da coluna da esquerda. */
+.stMainBlockContainer { padding-top: 3.5rem; }
+[data-testid="stSidebarHeader"] { height: 2.5rem; padding-top: .5rem; padding-bottom: 0; }
+[data-testid="stSidebarContent"], [data-testid="stSidebarUserContent"] { padding-top: 0; }
+/* Os blocos que só trazem <style> não ocupam lugar (o estilo continua valendo). */
+.stElementContainer:has(style):not(:has(p, h1, h2, h3, li, img, button, a)) { display: none; }
 </style>"""
 
 
 def topo(T, seletor_lingua) -> None:
-    """No alto, à direita: botão da página inicial do site ao lado da língua (também no
-    celular, onde o Streamlit empilharia as colunas)."""
+    """No alto, à direita: botão da página inicial do site ao lado da língua, com
+    larguras fixas (com colunas, o botão era cortado e encostava na língua)."""
     st.markdown(TOPO_CSS, unsafe_allow_html=True)
-    with st.container(key="topo"):
-        _, site, lingua = st.columns([2.6, 1.1, 1.4], vertical_alignment="center")
-        with site:
-            botao_site(T, direita=True)
-        with lingua:
-            seletor_lingua()
+    with st.container(key="topo", horizontal=True, horizontal_alignment="right",
+                      vertical_alignment="center", gap="small"):
+        botao_site(T, direita=True)
+        seletor_lingua()
 
 def _erro(T, e: Exception) -> None:
     if isinstance(e, ContaIndisponivel):

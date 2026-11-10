@@ -63,7 +63,7 @@ def T(chave: str):
 def _seletor_lingua() -> None:
     lingua = st.selectbox("🌐", list(LINGUAS), format_func=LINGUAS.get,
                           index=list(LINGUAS).index(st.session_state.lingua),
-                          label_visibility="collapsed", key="seletor_lingua")
+                          label_visibility="collapsed", key="seletor_lingua", width=150)
     if lingua != st.session_state.lingua:
         st.session_state.lingua = lingua
         st.query_params["lang"] = lingua
@@ -203,7 +203,7 @@ AVISO_HTML = "".join(f"<p style='margin-bottom:0.6em;'>{p}</p>" for p in T("fund
 # pedido explícito de subir todo o conteúdo, aproximando-o do topo.
 ESPACAMENTO_CSS = """
 <style>
-section[data-testid="stSidebar"] > div:first-child { padding-top: 1rem; }
+section[data-testid="stSidebar"] > div:first-child { padding-top: 0; }
 section[data-testid="stSidebar"] hr { margin: 0.5rem 0; }
 </style>
 """
