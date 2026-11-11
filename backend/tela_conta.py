@@ -2,6 +2,8 @@
 o código e criar senha nova. Cópia em App_02/parceiro/tela_conta.py; os
 textos (chaves iguais nos dois apps) ficam no textos.py de cada app."""
 
+import re
+
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -115,6 +117,10 @@ def _dentro(conta: dict) -> dict:
     return {"id": conta["id"], "email": conta["email"], "plano": plano(conta["id"], conta["email"])}
 
 
+# Formato básico: algo@algo.dominio, sem espaços.
+_EMAIL_VALIDO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
+
+
 def tela(T, legado) -> dict | None:
     """Mostra a etapa em que a pessoa está e devolve {"id", "email", "plano"}
     quando ela entra (None enquanto não entrou). `legado(usuario, senha)`
@@ -217,12 +223,19 @@ def tela(T, legado) -> dict | None:
     with aba_criar:
         st.caption(T("criar_legenda"))
         with st.form("conta_criar"):
-            email_novo = st.text_input(T("email"))
+            email_novo = st.text_input(T("email")).strip()
+            email_repetido = st.text_input(T("confirmar_email")).strip()
             senha = st.text_input(T("nova_senha").format(SENHA_MINIMA), type="password")
             repetida = st.text_input(T("confirmar_senha"), type="password")
             if st.form_submit_button(T("criar_botao"), type="primary"):
-                if not email_novo.strip() or not senha:
+                if not email_novo or not senha:
                     st.error(T("preencha"))
+                elif not _EMAIL_VALIDO.match(email_novo):
+                    st.error(T("email_invalido"))
+                elif email_novo.lower() != email_repetido.lower():
+                    # Digitar duas vezes evita o e-mail com letra trocada, que
+                    # o provedor recusa e o código nunca chega (11/11/2026).
+                    st.error(T("emails_diferentes"))
                 elif senha != repetida:
                     st.error(T("senhas_diferentes"))
                 else:
