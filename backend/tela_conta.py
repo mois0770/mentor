@@ -132,6 +132,9 @@ def tela(T, legado) -> dict | None:
     if etapa == "codigo":
         st.subheader(T("codigo_titulo"))
         st.markdown(T("codigo_enviado").format(email))
+        # Em destaque (antes era legenda miúda embaixo): quem já tem conta e usa
+        # "Criar conta" fica esperando um código que o Supabase não envia (11/11/2026).
+        st.info(T("codigo_ja_tem_conta"))
         with st.form("conta_codigo"):
             codigo = st.text_input(T("codigo"), max_chars=10)
             if st.form_submit_button(T("codigo_confirmar"), type="primary"):
@@ -139,7 +142,6 @@ def tela(T, legado) -> dict | None:
                     return _dentro(confirmar(email, codigo))
                 except (ErroConta, ContaIndisponivel) as e:
                     _erro(T, e)
-        st.caption(T("codigo_ja_tem_conta"))
         reenviar, voltar = st.columns(2)
         if reenviar.button(T("codigo_reenviar"), use_container_width=True):
             try:
