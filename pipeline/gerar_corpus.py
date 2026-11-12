@@ -22,11 +22,9 @@ from pipeline.ingestao import processar_documento
 from pipeline.metadados_confirmados import DOCUMENTOS
 from pipeline.remover_duplicados import filtrar
 
-# ATENÇÃO (12/11/2026): esta pasta não existe mais aqui; os originais estão na
-# Lixeira (~/.local/share/Trash/files/CHAT_NIVEL_2). Até serem restaurados, o
-# corpus_confirmado.json é a fonte: para mudar o corpus, editar o JSON (ver
-# remover_duplicados.py) em vez de rodar este gerador.
-RAIZ_CORPUS = Path("/home/m/GraphRAG/CHAT_NIVEL_2")
+# Originais do corpus (12/11/2026): restaurados da Lixeira para Mentor/fontes/.
+# Gerar a partir deles reproduz exatamente o corpus_confirmado.json publicado.
+RAIZ_CORPUS = Path(__file__).resolve().parent.parent / "fontes"
 
 
 def resolver_arquivo(pasta: str, chave: str) -> Path:
