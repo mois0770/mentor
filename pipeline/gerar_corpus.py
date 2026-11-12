@@ -20,7 +20,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from pipeline.ingestao import processar_documento
 from pipeline.metadados_confirmados import DOCUMENTOS
+from pipeline.remover_duplicados import filtrar
 
+# ATENÇÃO (12/11/2026): esta pasta não existe mais aqui; os originais estão na
+# Lixeira (~/.local/share/Trash/files/CHAT_NIVEL_2). Até serem restaurados, o
+# corpus_confirmado.json é a fonte: para mudar o corpus, editar o JSON (ver
+# remover_duplicados.py) em vez de rodar este gerador.
 RAIZ_CORPUS = Path("/home/m/GraphRAG/CHAT_NIVEL_2")
 
 
@@ -89,6 +94,11 @@ def gerar() -> dict:
                 "conceitos_estruturais": doc.get("conceitos_estruturais", []),
                 "observacoes_documento": doc["observacoes"],
             })
+
+    # Tira trechos repetidos e o iídiche dos documentos bilíngues (2026-11-12,
+    # ver remover_duplicados.py).
+    saida["chunks"], removidos = filtrar(saida["chunks"])
+    print(f"{len(removidos)} trechos repetidos ou só em iídiche removidos", file=sys.stderr)
 
     if erros:
         print(f"AVISO: {len(erros)} documento(s) não resolvidos:", file=sys.stderr)
