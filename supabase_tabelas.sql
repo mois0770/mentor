@@ -40,3 +40,28 @@ create table aceites (
 );
 create index on aceites (app, usuario_id);
 alter table aceites enable row level security;
+
+-- Histórico guardado das consultas, só com consentimento (2026-11-13; ver
+-- backend/historico.py do Mentor). Uma linha de consentimento por pessoa e app:
+-- ligado = true desde alterado_em; desligar apaga as consultas e grava false.
+create table historico_consentimento (
+    app text not null,
+    usuario_id text not null,
+    ligado boolean not null,
+    alterado_em timestamptz not null default now(),
+    primary key (app, usuario_id)
+);
+alter table historico_consentimento enable row level security;
+
+create table consultas (
+    id bigint generated always as identity primary key,
+    app text not null,
+    usuario_id text not null,
+    pergunta text not null,
+    resposta text not null,
+    nivel smallint,
+    dados jsonb,
+    criado_em timestamptz not null default now()
+);
+create index on consultas (app, usuario_id, criado_em desc);
+alter table consultas enable row level security;

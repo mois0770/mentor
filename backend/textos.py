@@ -118,6 +118,21 @@ TEXTOS = {
         "escreva_algo": "Escreva algo antes de enviar.",
         "sugestao_ok": "Recebido — obrigado! Cada sugestão é lida pessoalmente.",
         "limpar": "Limpar conversa",
+        # Histórico guardado (com consentimento, 2026-11-13)
+        "hist_titulo": "Minhas consultas",
+        "hist_explicacao": (
+            "Com **Lembrar minhas consultas** ligado, guardamos suas perguntas e respostas para "
+            "você consultá-las depois e continuar a conversa a partir delas. Elas podem conter "
+            "informações pessoais, como fé, saúde e vida familiar. Só você vê. Você pode desligar "
+            "quando quiser, e desligar apaga tudo. Detalhes na [Política de Privacidade]({})."),
+        "hist_concordo": "Concordo, lembrar minhas consultas",
+        "hist_ligado": "Ligado desde {}. Novas consultas são guardadas.",
+        "hist_vazio": "Nenhuma consulta guardada ainda.",
+        "hist_abrir_ajuda": "Abrir esta consulta na conversa, para continuar a partir dela",
+        "hist_confirmar": "Entendo que todas as minhas consultas guardadas serão apagadas",
+        "hist_desligar": "Desligar e apagar tudo",
+        "hist_apagado": "Histórico apagado. Nada mais será guardado.",
+        "hist_erro": "O histórico está indisponível agora. A conversa continua normalmente.",
         # Conversa
         "selo_ia": "Assistente Virtual de IA",
         "cabecalho": "Pergunte algo à luz da Filosofia Chabad.",
@@ -273,6 +288,22 @@ TEXTOS = {
         "escreva_algo": "Write something before sending.",
         "sugestao_ok": "Received — thank you! Every suggestion is read personally.",
         "limpar": "Clear conversation",
+        # Saved history (with consent, 2026-11-13)
+        "hist_titulo": "My consultations",
+        "hist_explicacao": (
+            "With **Remember my consultations** on, we save your questions and answers so you can "
+            "look at them later and continue the conversation from them. They may contain personal "
+            "information, such as faith, health and family life. Only you can see them. You can "
+            "turn it off at any time, and turning it off deletes everything. Details in the "
+            "[Privacy Policy]({})."),
+        "hist_concordo": "I agree, remember my consultations",
+        "hist_ligado": "On since {}. New consultations are saved.",
+        "hist_vazio": "No saved consultations yet.",
+        "hist_abrir_ajuda": "Open this consultation in the conversation, to continue from it",
+        "hist_confirmar": "I understand that all my saved consultations will be deleted",
+        "hist_desligar": "Turn off and delete everything",
+        "hist_apagado": "History deleted. Nothing else will be saved.",
+        "hist_erro": "History is unavailable right now. The conversation continues normally.",
         "selo_ia": "AI Virtual Assistant",
         "cabecalho": "Ask something in the light of Chabad Philosophy.",
         "classificacao_fontes": "Classification and sources",
@@ -428,6 +459,22 @@ TEXTOS = {
         "escreva_algo": "Escribe algo antes de enviar.",
         "sugestao_ok": "Recibido — ¡gracias! Cada sugerencia se lee personalmente.",
         "limpar": "Borrar conversación",
+        # Historial guardado (con consentimiento, 2026-11-13)
+        "hist_titulo": "Mis consultas",
+        "hist_explicacao": (
+            "Con **Recordar mis consultas** activado, guardamos tus preguntas y respuestas para que "
+            "puedas verlas después y continuar la conversación a partir de ellas. Pueden contener "
+            "información personal, como fe, salud y vida familiar. Solo tú las ves. Puedes "
+            "desactivarlo cuando quieras, y desactivarlo borra todo. Detalles en la "
+            "[Política de Privacidad]({})."),
+        "hist_concordo": "Acepto, recordar mis consultas",
+        "hist_ligado": "Activado desde {}. Las nuevas consultas se guardan.",
+        "hist_vazio": "Todavía no hay consultas guardadas.",
+        "hist_abrir_ajuda": "Abrir esta consulta en la conversación, para continuar desde ella",
+        "hist_confirmar": "Entiendo que se borrarán todas mis consultas guardadas",
+        "hist_desligar": "Desactivar y borrar todo",
+        "hist_apagado": "Historial borrado. No se guardará nada más.",
+        "hist_erro": "El historial no está disponible ahora. La conversación sigue normalmente.",
         "selo_ia": "Asistente Virtual de IA",
         "cabecalho": "Pregunta algo a la luz de la Filosofía Jabad.",
         "classificacao_fontes": "Clasificación y fuentes",

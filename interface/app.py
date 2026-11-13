@@ -24,6 +24,7 @@ from backend.aceite import (
 )
 from backend import tela_conta
 from backend.cadastro import verificar_login
+from backend import historico as hist
 from backend.feedback import salvar_feedback
 from backend.gerar_resposta import NIVEIS, gerar_resposta_stream
 from backend.limites import (
@@ -308,6 +309,49 @@ with st.sidebar:
             st.session_state.historico = []
             st.rerun()
 
+    # Minhas consultas: histórico guardado só com consentimento (2026-11-13,
+    # backend/historico.py). O estado fica na sessão para não consultar o
+    # Supabase a cada clique: hist_desde (None = desligado) e hist_lista.
+    if hist.disponivel():
+        with st.container(border=True, key="caixa_historico"):
+            with st.expander(T("hist_titulo"), expanded=bool(st.session_state.get("_hist_aberto"))):
+                try:
+                    if "hist_desde" not in st.session_state:
+                        st.session_state.hist_desde = hist.consentiu(usuario_id)
+                    if st.session_state.pop("_hist_apagado", False):
+                        st.success(T("hist_apagado"))
+                    if st.session_state.hist_desde is None:
+                        st.markdown(T("hist_explicacao").format(URL_POLITICA))
+                        if st.button(T("hist_concordo"), key="hist_concordo"):
+                            hist.ligar(usuario_id)
+                            st.session_state.hist_desde = hist.consentiu(usuario_id)
+                            st.session_state["_hist_aberto"] = True
+                            st.rerun()
+                    else:
+                        st.caption(T("hist_ligado").format(st.session_state.hist_desde.astimezone().strftime("%d/%m/%Y")))
+                        if "hist_lista" not in st.session_state:
+                            st.session_state.hist_lista = hist.listar(usuario_id)
+                        if not st.session_state.hist_lista:
+                            st.caption(T("hist_vazio"))
+                        for _consulta in st.session_state.hist_lista:
+                            _rotulo = f"{_consulta['criado_em'].astimezone().strftime('%d/%m')} · {_consulta['pergunta'][:70]}"
+                            if st.button(_rotulo, key=f"hist_{_consulta['id']}", help=T("hist_abrir_ajuda"),
+                                         use_container_width=True):
+                                st.session_state.historico = [dict(_consulta, guardada=True)]
+                                st.rerun()
+                        st.divider()
+                        _confirma = st.checkbox(T("hist_confirmar"), key="hist_confirmar")
+                        if st.button(T("hist_desligar"), key="hist_desligar", disabled=not _confirma):
+                            hist.desligar_e_apagar(usuario_id)
+                            st.session_state.hist_desde = None
+                            st.session_state.pop("hist_lista", None)
+                            st.session_state["_hist_apagado"] = True
+                            st.session_state["_hist_aberto"] = True
+                            st.rerun()
+                except hist.HistoricoIndisponivel as e:
+                    sentry_sdk.capture_exception(e)
+                    st.caption(T("hist_erro"))
+
 tela_conta.topo(T, _seletor_lingua, "Mentor")
 st.markdown(
     "<div style='display:flex; align-items:baseline; gap:0.75rem; flex-wrap:wrap;'>"
@@ -388,8 +432,9 @@ for _indice_turno, turno in enumerate(st.session_state.historico):
         st.markdown(turno["pergunta"])
     with st.chat_message("assistant"):
         st.markdown(turno["resposta"])
-        _exibir_classificacao(turno["nivel"], turno["classificacao"],
-                              turno["relacoes_estruturais"], turno["chunks_usados"])
+        if turno.get("classificacao") and turno.get("relacoes_estruturais"):
+            _exibir_classificacao(turno["nivel"], turno["classificacao"],
+                                  turno["relacoes_estruturais"], turno.get("chunks_usados") or [])
         _exibir_feedback(_indice_turno, turno["pergunta"], turno["resposta"])
 
 if not st.session_state.historico:
@@ -458,14 +503,22 @@ if pergunta:
         # Só registra a pergunta DEPOIS de gerar com sucesso — uma falha da
         # OpenRouter não deveria consumir a cota do usuário.
         registrar_pergunta(usuario_id, nivel)
-    st.session_state.historico.append({
+    _turno = {
         "pergunta": pergunta,
         "resposta": resposta_texto,
         "classificacao": classificacao,
         "chunks_usados": chunks_usados,
         "relacoes_estruturais": relacoes_estruturais,
         "nivel": nivel,
-    })
+    }
+    st.session_state.historico.append(_turno)
+    # Guarda só com "Lembrar minhas consultas" ligado (consentimento, LGPD art. 11).
+    if st.session_state.get("hist_desde") is not None:
+        try:
+            hist.guardar(usuario_id, _turno)
+            st.session_state.pop("hist_lista", None)
+        except hist.HistoricoIndisponivel as e:
+            sentry_sdk.capture_exception(e)
     # Sem isso, a sidebar (renderizada ANTES deste bloco no script) mostra
     # o contador de "perguntas hoje" de uma rodada atrás — achado real
     # testando localmente (2026-08-09): o arquivo em disco já tinha o
