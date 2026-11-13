@@ -119,7 +119,11 @@ TEXTOS = {
         "sugestao_ok": "Recebido — obrigado! Cada sugestão é lida pessoalmente.",
         "limpar": "Limpar conversa",
         # Histórico guardado (com consentimento, 2026-11-13)
-        "hist_titulo": "Minhas consultas",
+        "hist_titulo": "🗂️ Minhas consultas",
+        "hist_resumo": "Guarde suas consultas para revê-las e continuar a conversa depois. Começa desligado.",
+        "hist_lembrar": "Lembrar minhas consultas",
+        "hist_agora_nao": "Agora não",
+        "hist_mais": "Mais consultas e desligar",
         "hist_explicacao": (
             "Com **Lembrar minhas consultas** ligado, guardamos suas perguntas e respostas para "
             "você consultá-las depois e continuar a conversa a partir delas. Elas podem conter "
@@ -289,7 +293,11 @@ TEXTOS = {
         "sugestao_ok": "Received — thank you! Every suggestion is read personally.",
         "limpar": "Clear conversation",
         # Saved history (with consent, 2026-11-13)
-        "hist_titulo": "My consultations",
+        "hist_titulo": "🗂️ My consultations",
+        "hist_resumo": "Save your consultations to review them and continue the conversation later. Off by default.",
+        "hist_lembrar": "Remember my consultations",
+        "hist_agora_nao": "Not now",
+        "hist_mais": "More consultations and turn off",
         "hist_explicacao": (
             "With **Remember my consultations** on, we save your questions and answers so you can "
             "look at them later and continue the conversation from them. They may contain personal "
@@ -460,7 +468,11 @@ TEXTOS = {
         "sugestao_ok": "Recibido — ¡gracias! Cada sugerencia se lee personalmente.",
         "limpar": "Borrar conversación",
         # Historial guardado (con consentimiento, 2026-11-13)
-        "hist_titulo": "Mis consultas",
+        "hist_titulo": "🗂️ Mis consultas",
+        "hist_resumo": "Guarda tus consultas para revisarlas y continuar la conversación después. Viene desactivado.",
+        "hist_lembrar": "Recordar mis consultas",
+        "hist_agora_nao": "Ahora no",
+        "hist_mais": "Más consultas y desactivar",
         "hist_explicacao": (
             "Con **Recordar mis consultas** activado, guardamos tus preguntas y respuestas para que "
             "puedas verlas después y continuar la conversación a partir de ellas. Pueden contener "

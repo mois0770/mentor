@@ -191,6 +191,9 @@ def _garantir_indice() -> None:
 with st.spinner(T("preparando")):
     _garantir_indice()
 
+# Quantas consultas guardadas aparecem direto; as outras ficam em "Mais".
+N_CONSULTAS_A_VISTA = 5
+
 AVISO_HTML = "".join(f"<p style='margin-bottom:0.6em;'>{p}</p>" for p in T("fundamentos"))
 
 # Reduz o espaço em branco padrão do Streamlit no topo da sidebar (reservado
@@ -225,6 +228,11 @@ div.st-key-caixa_criador {
     border: 2px solid #8E6B9E !important; border-radius: 8px;
     background-color: rgba(142, 107, 158, 0.10); padding: 0.3rem 0.6rem;
 }
+div.st-key-caixa_historico {
+    border: 2px solid #5E8C6A !important; border-radius: 8px;
+    background-color: rgba(94, 140, 106, 0.10); padding: 0.3rem 0.6rem;
+}
+div.st-key-caixa_nivel div[role="radiogroup"] { gap: 0.1rem; }
 div.st-key-caixa_limpar {
     border: 2px solid #9E6B6B !important; border-radius: 8px;
     background-color: rgba(158, 107, 107, 0.10); padding: 0.3rem 0.6rem;
@@ -252,7 +260,9 @@ with st.sidebar:
         st.markdown(T("como_funciona"))
 
     with st.container(border=True, key="caixa_nivel"):
-        st.subheader(T("nivel_titulo"))
+        # Compacto (pedido do autor, 13/11): título em linha, sem o rótulo do radio.
+        st.markdown(f"**{T('nivel_titulo')}** · <span style='font-size:0.85rem; opacity:0.75;'>"
+                    f"{T('nivel_escolha')}</span>", unsafe_allow_html=True)
         # O valor guardado é o número do nível; o nome muda com a língua. Trocar
         # a língua cria outro radio, por isso a escolha fica em "nivel_escolhido".
         def _rotulo_nivel(n: int, textos=TEXTOS[st.session_state.lingua]) -> str:
@@ -268,8 +278,77 @@ with st.sidebar:
             # "Essência prática" (3) ativada por padrão (2026-08-12)
             index=sorted(NIVEIS).index(st.session_state.get("nivel_escolhido", 3)),
             key=f"nivel_input_{st.session_state.lingua}",
+            label_visibility="collapsed",
         )
         st.session_state["nivel_escolhido"] = nivel
+
+    # Minhas consultas: histórico guardado só com consentimento (2026-11-13,
+    # backend/historico.py). Logo abaixo do nível, à vista (pedido do autor):
+    # desligado, mostra uma linha e o botão; o botão abre a explicação e o
+    # "Concordo" (o consentimento é dado depois de ler). O estado fica na
+    # sessão para não consultar o Supabase a cada clique: hist_desde (None =
+    # desligado) e hist_lista.
+    if hist.disponivel():
+        with st.container(border=True, key="caixa_historico"):
+            st.markdown(f"**{T('hist_titulo')}**")
+            try:
+                if "hist_desde" not in st.session_state:
+                    st.session_state.hist_desde = hist.consentiu(usuario_id)
+                if st.session_state.pop("_hist_apagado", False):
+                    st.success(T("hist_apagado"))
+                if st.session_state.hist_desde is None:
+                    if not st.session_state.get("_hist_explicar"):
+                        st.caption(T("hist_resumo"))
+                        if st.button(T("hist_lembrar"), key="hist_lembrar", use_container_width=True):
+                            st.session_state["_hist_explicar"] = True
+                            st.rerun()
+                    else:
+                        st.markdown(f"<div style='font-size:0.85rem;'>\n\n{T('hist_explicacao').format(URL_POLITICA)}\n\n</div>",
+                                    unsafe_allow_html=True)
+                        if st.button(T("hist_concordo"), key="hist_concordo", type="primary",
+                                     use_container_width=True):
+                            hist.ligar(usuario_id)
+                            st.session_state.hist_desde = hist.consentiu(usuario_id)
+                            st.session_state.pop("_hist_explicar", None)
+                            st.rerun()
+                        if st.button(T("hist_agora_nao"), key="hist_agora_nao", use_container_width=True):
+                            st.session_state.pop("_hist_explicar", None)
+                            st.rerun()
+                else:
+                    st.caption(T("hist_ligado").format(st.session_state.hist_desde.astimezone().strftime("%d/%m/%Y")))
+                    if "hist_lista" not in st.session_state:
+                        st.session_state.hist_lista = hist.listar(usuario_id)
+                    lista = st.session_state.hist_lista
+                    if not lista:
+                        st.caption(T("hist_vazio"))
+
+                    def _botao_consulta(c: dict) -> None:
+                        rotulo = f"{c['criado_em'].astimezone().strftime('%d/%m')} · {c['pergunta'][:60]}"
+                        if st.button(rotulo, key=f"hist_{c['id']}", help=T("hist_abrir_ajuda"),
+                                     use_container_width=True):
+                            st.session_state.historico = [dict(c, guardada=True)]
+                            st.rerun()
+
+                    for c in lista[:N_CONSULTAS_A_VISTA]:
+                        _botao_consulta(c)
+                    with st.expander(T("hist_mais")):
+                        for c in lista[N_CONSULTAS_A_VISTA:]:
+                            _botao_consulta(c)
+                        _confirma = st.checkbox(T("hist_confirmar"), key="hist_confirmar")
+                        if st.button(T("hist_desligar"), key="hist_desligar", disabled=not _confirma):
+                            hist.desligar_e_apagar(usuario_id)
+                            st.session_state.hist_desde = None
+                            st.session_state.pop("hist_lista", None)
+                            st.session_state["_hist_apagado"] = True
+                            st.rerun()
+            except hist.HistoricoIndisponivel as e:
+                sentry_sdk.capture_exception(e)
+                st.caption(T("hist_erro"))
+
+    with st.container(border=True, key="caixa_limpar"):
+        if st.button(T("limpar")):
+            st.session_state.historico = []
+            st.rerun()
 
     with st.container(border=True, key="caixa_fundamentos"):
         with st.expander(T("fundamentos_titulo")):
@@ -303,54 +382,6 @@ with st.sidebar:
                     st.warning(T("escreva_algo"))
             if _sugestao_enviada:
                 st.success(T("sugestao_ok"))
-
-    with st.container(border=True, key="caixa_limpar"):
-        if st.button(T("limpar")):
-            st.session_state.historico = []
-            st.rerun()
-
-    # Minhas consultas: histórico guardado só com consentimento (2026-11-13,
-    # backend/historico.py). O estado fica na sessão para não consultar o
-    # Supabase a cada clique: hist_desde (None = desligado) e hist_lista.
-    if hist.disponivel():
-        with st.container(border=True, key="caixa_historico"):
-            with st.expander(T("hist_titulo"), expanded=bool(st.session_state.get("_hist_aberto"))):
-                try:
-                    if "hist_desde" not in st.session_state:
-                        st.session_state.hist_desde = hist.consentiu(usuario_id)
-                    if st.session_state.pop("_hist_apagado", False):
-                        st.success(T("hist_apagado"))
-                    if st.session_state.hist_desde is None:
-                        st.markdown(T("hist_explicacao").format(URL_POLITICA))
-                        if st.button(T("hist_concordo"), key="hist_concordo"):
-                            hist.ligar(usuario_id)
-                            st.session_state.hist_desde = hist.consentiu(usuario_id)
-                            st.session_state["_hist_aberto"] = True
-                            st.rerun()
-                    else:
-                        st.caption(T("hist_ligado").format(st.session_state.hist_desde.astimezone().strftime("%d/%m/%Y")))
-                        if "hist_lista" not in st.session_state:
-                            st.session_state.hist_lista = hist.listar(usuario_id)
-                        if not st.session_state.hist_lista:
-                            st.caption(T("hist_vazio"))
-                        for _consulta in st.session_state.hist_lista:
-                            _rotulo = f"{_consulta['criado_em'].astimezone().strftime('%d/%m')} · {_consulta['pergunta'][:70]}"
-                            if st.button(_rotulo, key=f"hist_{_consulta['id']}", help=T("hist_abrir_ajuda"),
-                                         use_container_width=True):
-                                st.session_state.historico = [dict(_consulta, guardada=True)]
-                                st.rerun()
-                        st.divider()
-                        _confirma = st.checkbox(T("hist_confirmar"), key="hist_confirmar")
-                        if st.button(T("hist_desligar"), key="hist_desligar", disabled=not _confirma):
-                            hist.desligar_e_apagar(usuario_id)
-                            st.session_state.hist_desde = None
-                            st.session_state.pop("hist_lista", None)
-                            st.session_state["_hist_apagado"] = True
-                            st.session_state["_hist_aberto"] = True
-                            st.rerun()
-                except hist.HistoricoIndisponivel as e:
-                    sentry_sdk.capture_exception(e)
-                    st.caption(T("hist_erro"))
 
 tela_conta.topo(T, _seletor_lingua, "Mentor")
 st.markdown(
