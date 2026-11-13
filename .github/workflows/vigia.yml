@@ -23,3 +23,5 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_KEY_MENTOR: ${{ secrets.OPENROUTER_KEY_MENTOR }}
+          OPENROUTER_KEY_PARCEIRO: ${{ secrets.OPENROUTER_KEY_PARCEIRO }}

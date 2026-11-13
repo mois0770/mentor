@@ -7,6 +7,12 @@ apps (o Streamlit Cloud hiberna app parado) e consulta o Supabase (projeto
 grátis é pausado depois de 7 dias sem atividade). Com OPENROUTER_API_KEY,
 avisa quando o crédito da OpenRouter estiver acabando.
 
+2026-11-13: confere também a chave de cada app (OPENROUTER_KEY_MENTOR e
+OPENROUTER_KEY_PARCEIRO, as mesmas dos Secrets do Streamlit): falha se a chave
+foi apagada (a OpenRouter responde 401 "User not found") ou se o limite de
+gasto da própria chave está acabando. O limite é por chave: quando acaba, o
+app para de responder mesmo com crédito na conta.
+
     python vigia/vigia.py
 """
 import os
@@ -21,6 +27,9 @@ APPS = {
     "Parceiro": ("https://parceiro-teste.streamlit.app", "Criar conta grátis"),
 }
 CREDITO_MINIMO_USD = 5
+# Limite de gasto de cada chave: avisa quando restar menos que isto.
+LIMITE_CHAVE_MINIMO_USD = 3
+CHAVES_DOS_APPS = {"Mentor": "OPENROUTER_KEY_MENTOR", "Parceiro": "OPENROUTER_KEY_PARCEIRO"}
 # Sinais de que o app abriu com erro em vez da tela de entrada.
 SINAIS_DE_ERRO = ("Traceback", "Error:", "Oh no.", "Error running app")
 
@@ -116,10 +125,40 @@ def openrouter() -> None:
         checar("OpenRouter", False, type(e).__name__)
 
 
+def chaves_dos_apps() -> None:
+    for app, variavel in CHAVES_DOS_APPS.items():
+        chave = (os.environ.get(variavel) or "").strip()
+        nome = f"OpenRouter (chave do {app})"
+        if not chave:
+            print(f"--    {nome} não conferida (falta {variavel} nos Secrets do GitHub)")
+            continue
+        try:
+            r = requests.get("https://openrouter.ai/api/v1/key",
+                             headers={"Authorization": f"Bearer {chave}"}, timeout=30)
+            if r.status_code == 401:
+                checar(nome, False, "chave apagada ou inválida (HTTP 401): o app não responde")
+                continue
+            if r.status_code != 200:
+                checar(nome, False, f"HTTP {r.status_code}")
+                continue
+            dados = r.json()["data"]
+            if dados.get("limit") is None:
+                checar(nome, True, f"válida, sem limite próprio; gasto US$ {dados.get('usage', 0):.2f}")
+                continue
+            resta = dados.get("limit_remaining") or 0
+            checar(nome, resta >= LIMITE_CHAVE_MINIMO_USD,
+                   f"limite US$ {dados['limit']:.2f}, resta US$ {resta:.2f}"
+                   + ("" if resta >= LIMITE_CHAVE_MINIMO_USD else
+                      " — aumente o limite da chave na OpenRouter antes que o app pare"))
+        except (requests.RequestException, KeyError, ValueError, TypeError) as e:
+            checar(nome, False, type(e).__name__)
+
+
 if __name__ == "__main__":
     site()
     supabase()
     openrouter()
+    chaves_dos_apps()
     apps()
     if problemas:
         print("\nPROBLEMAS: " + ", ".join(problemas))
