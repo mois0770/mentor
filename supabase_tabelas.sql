@@ -65,3 +65,11 @@ create table consultas (
 );
 create index on consultas (app, usuario_id, criado_em desc);
 alter table consultas enable row level security;
+
+-- Tamanho do banco, para o resumo de uso do vigia (2026-11-13; vigia/vigia.py
+-- compara com os 500 MB do plano grátis). Só a service_role pode chamar.
+create or replace function public.tamanho_do_banco() returns bigint
+    language sql security definer set search_path = ''
+    as $$ select pg_database_size(current_database()) $$;
+revoke execute on function public.tamanho_do_banco() from public, anon, authenticated;
+grant execute on function public.tamanho_do_banco() to service_role;

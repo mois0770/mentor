@@ -1,4 +1,5 @@
-# Vigia diário: confere site, apps, Supabase e crédito da OpenRouter (vigia/vigia.py).
+# Vigia diário: confere site, apps, Supabase e crédito da OpenRouter, e faz o resumo de uso
+# (vigia/vigia.py; o resumo aparece na página da execução e, às segundas, por e-mail).
 # Se falhar, o GitHub manda e-mail ao dono do repositório. Também roda à mão:
 # aba Actions → Vigia diário → Run workflow.
 name: Vigia diário
@@ -25,3 +26,5 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENROUTER_KEY_MENTOR: ${{ secrets.OPENROUTER_KEY_MENTOR }}
           OPENROUTER_KEY_PARCEIRO: ${{ secrets.OPENROUTER_KEY_PARCEIRO }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESUMO_PARA: ${{ secrets.RESUMO_PARA }}
