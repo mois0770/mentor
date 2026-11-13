@@ -2,9 +2,11 @@
 texto não é checável programaticamente), é ferramenta pra rodar um conjunto
 fixo de perguntas e inspecionar contra o checklist derivado do prompt fixo:
 
-  1. Abertura pela origem/propósito, não pelo sintoma direto
+  1. Abertura: pergunta pessoal começa pela pessoa (1-2 frases); conceitual, direto
+     pela explicação (tom revisto em 2026-11-13)
   2. Ordem Alma -> Pensamento -> Mente -> Sentimento -> Ação presente
-  3. Fechamento nomeia Dirá BeTachtonim explicitamente, não só alude à ideia
+  3. Fechamento com passo concreto ou pergunta; Dirá BeTachtonim opcional (2026-11-13),
+     nunca como "moral da história"; tom de mentor próximo, sem sermão
   4. Só cita conteúdo dos chunks fornecidos, sem marcadores numéricos [1][2]
      no texto (a rastreabilidade vem por fora, via chunks_usados)
   5. Se protocolo_lacuna=True, reconhece a lacuna em vez de improvisar

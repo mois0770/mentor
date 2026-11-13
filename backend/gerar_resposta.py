@@ -39,6 +39,8 @@ from grafo.schema import CONCEITOS_ESTRUTURAIS, expandir_por_grafo
 
 PROMPT_FIXO_PATH = Path(__file__).resolve().parent.parent / "00_Prompt_Sistema_Fixo.txt"
 N_CHUNKS_CONTEXTO = 8
+# Quantos dos vizinhos mais próximos entram sempre, mesmo sem Sefirah marcada.
+N_PROXIMOS_SEMPRE = 4
 
 # A partir deste peso (escala 0-5, ver grafo.schema.CONCEITOS_ESTRUTURAIS) um
 # chunk é considerado central o suficiente pra sinalizar explicitamente ao
@@ -71,9 +73,9 @@ NIVEIS = {
             "Isto sobrepõe SÓ a extensão/estrutura das instruções acima — as regras de "
             "conteúdo (fonte exclusiva nos trechos fornecidos, vocabulário, terminologia "
             "fixada, protocolo de lacuna) continuam valendo integralmente.\n"
-            "Mantenha a travessia (abertura pela Fonte -> corpo pelas Sefirot ativadas, "
-            "seguindo Alma->Pensamento->Mente->Sentimento->Ação -> fechamento NOMEANDO Dirá "
-            "BeTachtonim explicitamente), mas compacte cada etapa a 1-2 frases, não parágrafos "
+            "Mantenha a travessia (abertura conforme o tipo de pergunta -> corpo pelas Sefirot "
+            "ativadas, seguindo Alma->Pensamento->Mente->Sentimento->Ação -> fechamento com um "
+            "passo concreto ou uma pergunta), mas compacte cada etapa a 1-2 frases, não parágrafos "
             "longos. Sem subtítulos. Ao comprimir, prefira manter frases-chave exatas do "
             "corpus (citações diretas, nomes de conceitos) em vez de parafraseá-las totalmente "
             "— a compressão deve cortar elaboração e exemplos, não a terminologia central. "
@@ -90,9 +92,9 @@ NIVEIS = {
             "conteúdo (fonte exclusiva nos trechos fornecidos, vocabulário, terminologia "
             "fixada, protocolo de lacuna) continuam valendo integralmente.\n"
             "Vá direto à resposta prática em 2-4 frases corridas: sem abrir necessariamente "
-            "pela Fonte, sem percorrer cada etapa da cadeia estrutural, sem subtítulos — mas "
-            "SEMPRE nomeando Dirá BeTachtonim explicitamente ao final, mesmo comprimido (é o "
-            "fechamento-assinatura, não opcional em nenhum nível). Ainda assim a resposta "
+            "pela Fonte, sem percorrer cada etapa da cadeia estrutural, sem subtítulos. "
+            "Dirá BeTachtonim só se couber naturalmente (é opcional, decisão do autor em "
+            "2026-11-13). Ainda assim a resposta "
             "precisa refletir fielmente o que os trechos fornecidos ensinam — comprimida ao "
             "essencial, nunca genérica ou vaga. Ao comprimir, prefira manter frases-chave "
             "exatas do corpus (citações diretas, nomes de conceitos) em vez de parafraseá-las "
@@ -147,14 +149,24 @@ def _filtrar_chunks_para_geracao(vizinhos: list[dict], alvos: set[str]) -> list[
     """Filtra os vizinhos JÁ BUSCADOS pela classificação — nenhuma consulta
     nova. Aqui queremos EXPRESSA também, não só DEFINE (diferente da etapa A
     da classificação), porque a geração precisa de exemplo aplicado, não só
-    definição."""
-    relevantes = [
+    definição.
+
+    2026-11-13: os N_PROXIMOS_SEMPRE vizinhos mais próximos da pergunta entram
+    sempre, marcados ou não. Antes só entrava trecho com Sefirah/Entidade
+    marcada, e 590 de 1390 trechos não têm marca (cartas do Rebe sobre
+    desânimo, Klalei, textos do autor...): em "O que é o Yetzer Hará?" as 7
+    cartas mais próximas eram descartadas. O resto das vagas continua com os
+    trechos das Sefirot/Entidades da consulta, na ordem de proximidade."""
+    marcados = [
         v for v in vizinhos
         if alvos & set(_dividir(v["meta"]["sefirot_define"]))
         or alvos & set(_dividir(v["meta"]["sefirot_expressa"]))
         or alvos & set(_dividir(v["meta"]["entidades"]))
     ]
-    return relevantes[:N_CHUNKS_CONTEXTO]
+    escolhidos = vizinhos[:N_PROXIMOS_SEMPRE]
+    escolhidos += [v for v in marcados if v not in escolhidos][:N_CHUNKS_CONTEXTO - len(escolhidos)]
+    # Mantém a ordem de proximidade no contexto.
+    return [v for v in vizinhos if v in escolhidos]
 
 
 def _formatar_relacoes(relacoes: dict) -> str | None:
