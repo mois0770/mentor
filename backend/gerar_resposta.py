@@ -127,6 +127,57 @@ LEMBRETE_LINGUA = (
     "traduzidas. Só se a Pergunta acima estiver claramente escrita em outra língua, responda "
     "na língua da Pergunta.]"
 )
+# Memória da conversa (2026-11-13, feedback dos testadores): as últimas trocas
+# da sessão vão junto com a pergunta nova. Nada é guardado depois que a página
+# fecha (isso é o histórico com consentimento, outra etapa).
+N_TURNOS_MEMORIA = 3
+MAX_CARACTERES_RESPOSTA_MEMORIA = 2500
+MEMORIA_INSTRUCAO = (
+    "CONVERSA EM ANDAMENTO: as mensagens anteriores desta conversa vêm antes da pergunta atual. "
+    "Trate a pergunta atual como continuação: use o que já foi dito para entender a que ela se "
+    "refere, não repita explicações que você já deu (no máximo, retome em uma frase) e não "
+    "reabra a resposta como se fosse a primeira. Os trechos de fonte da mensagem atual continuam "
+    "sendo a base do conteúdo; o que foi dito antes serve de contexto, não de fonte nova. Se a "
+    "pergunta atual mudar de assunto, responda ao assunto novo normalmente."
+)
+REESCREVER_PERGUNTA = (
+    "Abaixo está o começo de uma conversa entre uma pessoa e um mentor, e a nova mensagem da "
+    "pessoa. Reescreva a nova mensagem como uma pergunta completa, que se entenda sozinha, sem "
+    "a conversa (ex.: \"e com meu filho?\" -> \"Como lidar com a perda de paciência com meu "
+    "filho?\"). Mantenha a língua da nova mensagem. Se ela já se entende sozinha ou muda de "
+    "assunto, devolva-a como está. Responda só com a pergunta, sem comentários.\n\n"
+    "CONVERSA:\n{conversa}\n\nNOVA MENSAGEM: {pergunta}"
+)
+
+
+def _turnos_recentes(historico: list[dict] | None) -> list[dict]:
+    return [t for t in (historico or []) if t.get("pergunta") and t.get("resposta")][-N_TURNOS_MEMORIA:]
+
+
+def _resumo_resposta(texto: str) -> str:
+    if len(texto) <= MAX_CARACTERES_RESPOSTA_MEMORIA:
+        return texto
+    return texto[:MAX_CARACTERES_RESPOSTA_MEMORIA].rsplit(" ", 1)[0] + " [...]"
+
+
+def _pergunta_para_busca(pergunta: str, turnos: list[dict]) -> str:
+    """Pergunta de seguimento ("e com meu filho?") buscaria trechos sem o
+    assunto; reescrita como pergunta completa, a busca acha o tema certo.
+    Se a reescrita falhar, segue com a pergunta original."""
+    if not turnos:
+        return pergunta
+    conversa = "\n\n".join(f"Pessoa: {t['pergunta']}\nMentor: {_resumo_resposta(t['resposta'])[:800]}"
+                            for t in turnos)
+    try:
+        reescrita = chamar_llm([{"role": "user", "content": REESCREVER_PERGUNTA.format(
+            conversa=conversa, pergunta=pergunta)}], max_tokens=300, temperature=0,
+            model=LLM_MODEL, timeout=30).strip().strip('"')
+    except Exception as e:  # noqa: BLE001 — a memória é um extra, não pode derrubar a resposta
+        sentry_sdk.capture_exception(e)
+        return pergunta
+    return reescrita if 0 < len(reescrita) < 600 else pergunta
+
+
 CONEXAO_CAIU = {
     "pt": "\n\n_[a conexão com o modelo caiu no meio da resposta — peço desculpas pela "
           "interrupção; tente enviar a pergunta de novo]_",
@@ -226,7 +277,8 @@ def _montar_contexto(classificacao: dict, chunks: list[dict], relacoes: dict) ->
     return "\n".join(partes)
 
 
-def _preparar_geracao(pergunta: str, nivel: int, lingua: str = "pt") -> tuple[dict, list[dict], dict, list[dict]]:
+def _preparar_geracao(pergunta: str, nivel: int, lingua: str = "pt",
+                      historico: list[dict] | None = None) -> tuple[dict, list[dict], dict, list[dict]]:
     """Classifica e recupera os chunks — parte compartilhada entre a geração
     normal e a de streaming. Retorna (classificacao, chunks_usados,
     relacoes_estruturais, mensagens_para_o_llm).
@@ -236,7 +288,9 @@ def _preparar_geracao(pergunta: str, nivel: int, lingua: str = "pt") -> tuple[di
     registrava, não bloqueava) — nivelando com o Mashpia, que já aplica
     esse controle."""
     verificar_teto()
-    classificacao, vizinhos = classificar_com_vizinhos(pergunta)
+    turnos = _turnos_recentes(historico)
+    pergunta_busca = _pergunta_para_busca(pergunta, turnos)
+    classificacao, vizinhos = classificar_com_vizinhos(pergunta_busca)
     relacoes = expandir_por_grafo(classificacao["sefirot"])
 
     if classificacao["protocolo_lacuna"]:
@@ -247,8 +301,12 @@ def _preparar_geracao(pergunta: str, nivel: int, lingua: str = "pt") -> tuple[di
         chunks = _filtrar_chunks_para_geracao(vizinhos, alvos)
 
     contexto = _montar_contexto(classificacao, chunks, relacoes)
-    mensagens = [
-        {"role": "system", "content": _prompt_fixo(nivel, lingua)},
+    sistema = _prompt_fixo(nivel, lingua) + ("\n\n" + MEMORIA_INSTRUCAO if turnos else "")
+    mensagens = [{"role": "system", "content": sistema}]
+    for t in turnos:
+        mensagens += [{"role": "user", "content": t["pergunta"]},
+                      {"role": "assistant", "content": _resumo_resposta(t["resposta"])}]
+    mensagens += [
         {"role": "user", "content": f"Pergunta: {pergunta}\n\n{contexto}\n\n"
                                     + LEMBRETE_LINGUA.format(tela=NOMES_LINGUA.get(lingua, NOMES_LINGUA["pt"]))},
     ]
@@ -256,8 +314,9 @@ def _preparar_geracao(pergunta: str, nivel: int, lingua: str = "pt") -> tuple[di
     return classificacao, chunks_usados, relacoes, mensagens
 
 
-def gerar_resposta(pergunta: str, nivel: int = NIVEL_PADRAO, lingua: str = "pt") -> dict:
-    classificacao, chunks_usados, relacoes, mensagens = _preparar_geracao(pergunta, nivel, lingua)
+def gerar_resposta(pergunta: str, nivel: int = NIVEL_PADRAO, lingua: str = "pt",
+                   historico: list[dict] | None = None) -> dict:
+    classificacao, chunks_usados, relacoes, mensagens = _preparar_geracao(pergunta, nivel, lingua, historico)
     max_tokens = NIVEIS.get(nivel, NIVEIS[NIVEL_PADRAO])["max_tokens"]
 
     resposta_texto = chamar_llm(mensagens, max_tokens=max_tokens, temperature=0.4, model=LLM_MODEL, timeout=90)
@@ -271,14 +330,15 @@ def gerar_resposta(pergunta: str, nivel: int = NIVEL_PADRAO, lingua: str = "pt")
     }
 
 
-def gerar_resposta_stream(pergunta: str, nivel: int = NIVEL_PADRAO, lingua: str = "pt"):
+def gerar_resposta_stream(pergunta: str, nivel: int = NIVEL_PADRAO, lingua: str = "pt",
+                          historico: list[dict] | None = None):
     """Como gerar_resposta, mas devolve (classificacao, chunks_usados,
     relacoes_estruturais, gerador_de_texto) em vez do texto pronto — o
     gerador produz pedaços de texto conforme chegam do modelo, para a
     interface poder exibir a resposta sendo escrita progressivamente em vez
     de ficar em silêncio pelos ~20s+ que a geração completa costuma levar
     (feedback do usuário sobre demora, 2026-07-27)."""
-    classificacao, chunks_usados, relacoes, mensagens = _preparar_geracao(pergunta, nivel, lingua)
+    classificacao, chunks_usados, relacoes, mensagens = _preparar_geracao(pergunta, nivel, lingua, historico)
     max_tokens = NIVEIS.get(nivel, NIVEIS[NIVEL_PADRAO])["max_tokens"]
 
     # A conexão inicial (até o primeiro byte) passa pelo retry normal de

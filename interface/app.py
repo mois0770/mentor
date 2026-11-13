@@ -437,8 +437,10 @@ if pergunta:
             st.stop()
         try:
             with st.spinner(T("consultando")):
+                # Memória da conversa: as últimas trocas desta sessão vão junto (3a, 2026-11-13).
                 classificacao, chunks_usados, relacoes_estruturais, gerador = gerar_resposta_stream(
-                    pergunta, nivel=nivel, lingua=st.session_state.lingua)
+                    pergunta, nivel=nivel, lingua=st.session_state.lingua,
+                    historico=st.session_state.historico)
             # A partir daqui o texto vai aparecendo progressivamente (streaming),
             # em vez de ficar em silêncio pelos ~20s+ que a geração completa leva.
             resposta_texto = st.write_stream(gerador)
