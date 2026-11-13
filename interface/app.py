@@ -275,7 +275,7 @@ with st.sidebar:
 
         nivel = st.radio(
             T("nivel_escolha"), sorted(NIVEIS), format_func=_rotulo_nivel,
-            # "Essência prática" (3) ativada por padrão (2026-08-12)
+            # "Básico" (3, antes "Essência prática") ativado por padrão (2026-08-12)
             index=sorted(NIVEIS).index(st.session_state.get("nivel_escolhido", 3)),
             key=f"nivel_input_{st.session_state.lingua}",
             label_visibility="collapsed",
