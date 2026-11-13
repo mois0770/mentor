@@ -279,6 +279,7 @@ with st.sidebar:
             index=sorted(NIVEIS).index(st.session_state.get("nivel_escolhido", 3)),
             key=f"nivel_input_{st.session_state.lingua}",
             label_visibility="collapsed",
+            horizontal=True,   # lado a lado, ocupa menos espaço (pedido do autor, 13/11)
         )
         st.session_state["nivel_escolhido"] = nivel
 
