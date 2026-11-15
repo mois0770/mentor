@@ -43,7 +43,7 @@ N_CHUNKS_CONTEXTO = 8
 N_PROXIMOS_SEMPRE = 4
 # Sem Sefirah/Entidade (protocolo de lacuna): só entram vizinhos até esta distância de
 # cosseno (calibrado em 2026-11-15; ver _chunks_sem_sefirah).
-DISTANCIA_MAX_SEM_SEFIRAH = 0.55
+DISTANCIA_MAX_SEM_SEFIRAH = 0.60  # 0.55 com o text-embedding-3-large; o voyage-4-large mede ~0,05 a mais
 
 # A partir deste peso (escala 0-5, ver grafo.schema.CONCEITOS_ESTRUTURAIS) um
 # chunk é considerado central o suficiente pra sinalizar explicitamente ao

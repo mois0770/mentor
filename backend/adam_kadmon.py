@@ -26,6 +26,14 @@ from pipeline.vetorizar import buscar_por_embeddings, embed_lote, todas_metadata
 N_CANDIDATOS_AMPLO = 30
 N_CANDIDATOS_ESTREITO = 15
 MAX_CANDIDATOS_ETAPA_B = 8
+# Terceira janela (15/11/2026, com o voyage-4-large): se nem os 30 vizinhos trazem um trecho que
+# define Sefirah/Entidade, procura os trechos de definição mais próximos entre os N_BUSCA_DEFINICOES
+# primeiros, até DISTANCIA_MAX_DEFINICAO. O voyage acha o assunto com mais precisão (cartas sobre
+# tristeza, por ex.) e as definições ficam fora dos 30: sem isto, 6% das perguntas de uma amostra de
+# 269 ficavam sem candidato (1% com o modelo antigo). A etapa B continua decidindo o que se aplica;
+# o limite de distância deixa de fora perguntas alheias ao corpus (bolo, pneu, celular: 0,74+).
+N_BUSCA_DEFINICOES = 200
+DISTANCIA_MAX_DEFINICAO = 0.72  # perguntas do tema: definição mais próxima até 0,70; alheias: 0,74+
 
 
 _taxa_base_tema_cache: dict[str, float] | None = None
@@ -53,22 +61,10 @@ def _dividir(campo: str) -> list[str]:
     return [v for v in campo.split(",") if v]
 
 
-def _traduzir_para_ingles(pergunta: str) -> str:
-    """Boa parte do corpus (chabad.org, inner.org) está em inglês; uma
-    pergunta em português busca pior nesses chunks por causa do gap
-    entre idiomas no embedding (medido: mesma pergunta em inglês encontrou o
-    chunk correto na posição 0; em português, na posição 132 — ver
-    calibração de 2026-07-24). Traduzir a pergunta e buscar nos dois
-    idiomas corrige isso sem precisar reprocessar o corpus inteiro."""
-    return chamar_llm(
-        [{"role": "user", "content": f"Traduza para o inglês, só a tradução, nada mais:\n\n{pergunta}"}],
-        max_tokens=1000, temperature=0, model=LLM_MODEL, timeout=30,
-    )
-
-
 def _buscar_vizinhos(pergunta: str, n: int) -> list[dict]:
-    pergunta_en = _traduzir_para_ingles(pergunta)
-    embs = embed_lote([pergunta, pergunta_en])
+    # Sem tradução para o inglês desde 15/11/2026: o voyage-4-large acha os trechos em inglês
+    # a partir da pergunta em português (com a tradução, o resultado foi o mesmo).
+    embs = embed_lote([pergunta])
     resultados_por_busca = buscar_por_embeddings(embs, n)
 
     melhor_por_id: dict[str, dict] = {}
@@ -95,7 +91,9 @@ def etapa_a(pergunta: str, vizinhos: list[dict] | None = None) -> dict:
     gerar_resposta.py para não repetir a mesma busca (ver calibração de
     performance, 2026-07-27)."""
     if vizinhos is None:
-        vizinhos = _buscar_vizinhos(pergunta, N_CANDIDATOS_AMPLO)
+        vizinhos = _buscar_vizinhos(pergunta, N_BUSCA_DEFINICOES)
+    distantes = vizinhos[N_CANDIDATOS_AMPLO:]
+    vizinhos = vizinhos[:N_CANDIDATOS_AMPLO]
     estreito = vizinhos[:N_CANDIDATOS_ESTREITO]
     amplo = vizinhos
 
@@ -139,6 +137,11 @@ def etapa_a(pergunta: str, vizinhos: list[dict] | None = None) -> dict:
     sefirot, entidades = extrair_define(estreito)
     if not sefirot and not entidades:
         sefirot, entidades = extrair_define(amplo)
+    if not sefirot and not entidades:
+        definicoes = [v for v in distantes
+                      if v["distancia"] <= DISTANCIA_MAX_DEFINICAO
+                      and (v["meta"]["sefirot_define"] or v["meta"]["entidades"])]
+        sefirot, entidades = extrair_define(definicoes[:N_CANDIDATOS_ESTREITO])
 
     vizinhos_tema = amplo
     contagem_bruta: dict[str, int] = {}

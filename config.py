@@ -84,7 +84,10 @@ def get_sentry_dsn() -> str | None:
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
 # Modelo de embedding multilíngue — ver seção 11.3 do documento de arquitetura.
-EMBEDDING_MODEL = "openai/text-embedding-3-large"
+# 15/11/2026: voyage-4-large no lugar do openai/text-embedding-3-large. Em 269 perguntas geradas de
+# trechos sorteados, o documento certo ficou entre os 8 primeiros em 81% (antes 68%, mesmo com a
+# tradução para o inglês), e dispensa a tradução: busca só com a pergunta original.
+EMBEDDING_MODEL = "mongodb/voyage-4-large"
 
 # Modelo de classificação/geração — "boa qualidade", a refinar conforme uso real.
 LLM_MODEL = "anthropic/claude-sonnet-5"
