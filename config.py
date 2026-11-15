@@ -88,3 +88,7 @@ EMBEDDING_MODEL = "openai/text-embedding-3-large"
 
 # Modelo de classificação/geração — "boa qualidade", a refinar conforme uso real.
 LLM_MODEL = "anthropic/claude-sonnet-5"
+# Só a resposta ao usuário (15/11/2026, decisão do autor após comparação de 8 perguntas):
+# frases mais claras e curtas; ~38% mais caro por resposta (raciocina antes) e ~3 s mais lento.
+# Classificação e reescrita da pergunta ficam no LLM_MODEL (tetos curtos de max_tokens).
+LLM_MODEL_RESPOSTA = "anthropic/claude-sonnet-5.5"

@@ -30,7 +30,7 @@ import requests
 import sentry_sdk
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from config import LLM_MODEL
+from config import LLM_MODEL, LLM_MODEL_RESPOSTA
 from backend.adam_kadmon import _dividir, classificar_com_vizinhos
 from backend.limites import registrar_custo, verificar_teto
 from backend.llm import chamar_llm
@@ -355,7 +355,7 @@ def gerar_resposta(pergunta: str, nivel: int = NIVEL_PADRAO, lingua: str = "pt",
     classificacao, chunks_usados, relacoes, mensagens = _preparar_geracao(pergunta, nivel, lingua, historico)
     max_tokens = NIVEIS.get(nivel, NIVEIS[NIVEL_PADRAO])["max_tokens"]
 
-    resposta_texto = chamar_llm(mensagens, max_tokens=max_tokens, temperature=0.4, model=LLM_MODEL, timeout=90)
+    resposta_texto = chamar_llm(mensagens, max_tokens=max_tokens, temperature=0.4, model=LLM_MODEL_RESPOSTA, timeout=90)
 
     return {
         "pergunta": pergunta,
@@ -390,7 +390,7 @@ def gerar_resposta_stream(pergunta: str, nivel: int = NIVEL_PADRAO, lingua: str 
     # classificação/tradução antes dela, subestimando o custo real).
     resp = post_com_retry(
         "/chat/completions",
-        {"model": LLM_MODEL, "messages": mensagens, "max_tokens": max_tokens,
+        {"model": LLM_MODEL_RESPOSTA, "messages": mensagens, "max_tokens": max_tokens,
          "temperature": 0.4, "stream": True, "stream_options": {"include_usage": True}},
         timeout=90,
         stream=True,
