@@ -58,6 +58,7 @@ NOMES_DOS_APPS = {"mentor": "Mentor", "parceiro": "Parceiro"}
 
 problemas: list[str] = []
 resumo: list[str] = []   # linhas em Markdown
+gastos_das_chaves: list[str] = []  # entram no resumo, depois do título
 
 
 def _supabase_base() -> tuple[str, dict] | None:
@@ -175,7 +176,7 @@ def chaves_dos_apps() -> None:
                 continue
             dados = r.json()["data"]
             if dados.get("usage_weekly") is not None:
-                resumo.append(f"- Gasto da chave do {app}: US$ {dados.get('usage_daily') or 0:.2f} hoje (UTC), "
+                gastos_das_chaves.append(f"- Gasto da chave do {app}: US$ {dados.get('usage_daily') or 0:.2f} hoje (UTC), "
                               f"US$ {dados['usage_weekly']:.2f} na semana, "
                               f"US$ {dados.get('usage_monthly') or 0:.2f} no mês")
             if dados.get("limit") is None:
@@ -286,6 +287,7 @@ def resumo_de_uso() -> None:
     resumo.append("")
     resumo.append(f"- Contas: {len(contas)} no total; {novas_7} novas em 7 dias, {novas_30} em 30 dias")
     resumo.append(f"- Gasto do Mentor registrado no app (uso_diario): US$ {gasto_30:.2f} em 30 dias")
+    resumo.extend(gastos_das_chaves)
 
     tamanho_mb = None
     try:
