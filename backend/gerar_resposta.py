@@ -41,6 +41,9 @@ PROMPT_FIXO_PATH = Path(__file__).resolve().parent.parent / "00_Prompt_Sistema_F
 N_CHUNKS_CONTEXTO = 8
 # Quantos dos vizinhos mais próximos entram sempre, mesmo sem Sefirah marcada.
 N_PROXIMOS_SEMPRE = 4
+# Sem Sefirah/Entidade (protocolo de lacuna): só entram vizinhos até esta distância de
+# cosseno (calibrado em 2026-11-15; ver _chunks_sem_sefirah).
+DISTANCIA_MAX_SEM_SEFIRAH = 0.55
 
 # A partir deste peso (escala 0-5, ver grafo.schema.CONCEITOS_ESTRUTURAIS) um
 # chunk é considerado central o suficiente pra sinalizar explicitamente ao
@@ -220,6 +223,18 @@ def _filtrar_chunks_para_geracao(vizinhos: list[dict], alvos: set[str]) -> list[
     return [v for v in vizinhos if v in escolhidos]
 
 
+def _chunks_sem_sefirah(vizinhos: list[dict]) -> list[dict]:
+    """Protocolo de lacuna = nenhuma Sefirah/Entidade se liga à pergunta. Até
+    2026-11-15 isso zerava os trechos, e o Mentor respondia sem nenhuma fonte
+    mesmo quando o corpus tinha o texto certo: "O que é Teshuvá segundo o
+    Rambam?" descartava Teshuva_Rambam.txt (distância 0,25, o mais próximo de
+    todos); "Qual o sentido do sofrimento?", as cartas do Rebe sobre fé nas
+    dificuldades. Agora entram os vizinhos próximos o bastante; perguntas fora
+    do tema (bolo, futebol: distância > 0,7) continuam sem trechos, e o
+    protocolo de lacuna do prompt cuida de admitir o que os trechos não cobrem."""
+    return [v for v in vizinhos if v["distancia"] <= DISTANCIA_MAX_SEM_SEFIRAH][:N_CHUNKS_CONTEXTO]
+
+
 def _formatar_relacoes(relacoes: dict) -> str | None:
     """Traduz a saída de expandir_por_grafo em texto pro contexto do LLM —
     fato estrutural do schema confirmado do projeto, não conhecimento geral
@@ -270,6 +285,16 @@ def _montar_contexto(classificacao: dict, chunks: list[dict], relacoes: dict) ->
         "Trechos de fonte disponíveis para fundamentar a resposta (não os cite com números "
         "no texto — apenas use o conteúdo deles com naturalidade):",
     ]
+    if classificacao["protocolo_lacuna"] and chunks:
+        # 2026-11-15: sem Sefirah ligada, entram só os trechos mais próximos (ver
+        # _chunks_sem_sefirah); podem cobrir a pergunta inteira, parte dela ou nada.
+        partes.append(
+            "(nenhuma Sefirah se liga a esta pergunta; os trechos abaixo são apenas os mais "
+            "próximos dela. Use só o que de fato responde. O que eles não cobrirem, admita numa "
+            "frase natural que VOCÊ ainda não consegue aprofundar — sem falar de trechos, "
+            "materiais, fragmentos ou do que embasa suas respostas, e sem dar a entender que a "
+            "Filosofia Chabad não trata o tema. Não descreva o que os trechos não cobrem com "
+            "conhecimento de fora, nem numa frase.)")
     if not chunks:
         # 2026-11-15: sem trechos, o modelo dizia "não tenho em mãos", "no que foi reunido
         # para esta conversa"... Avisar aqui como admitir a lacuna sem falar do material.
@@ -277,7 +302,10 @@ def _montar_contexto(classificacao: dict, chunks: list[dict], relacoes: dict) ->
             "(nenhum trecho para esta pergunta. Admita numa frase natural que VOCÊ ainda não consegue "
             "aprofundar esse ponto com segurança — nunca dê a entender que a Filosofia Chabad não "
             "trata o tema — e não fale de fontes, trechos, material, do que foi reunido ou do que "
-            "você tem em mãos; não use conhecimento geral de Cabalá para afirmar conteúdo.)")
+            "você tem em mãos; não use conhecimento geral de Cabalá para afirmar conteúdo. Se a "
+            "pergunta não tem a ver com vida interior, conduta ou Chassidut (receita, futebol...), "
+            "diga só que isso foge do que você conversa aqui e convide a pessoa a trazer o que "
+            "está por trás da pergunta.)")
     for c in chunks:
         conceitos = _conceitos_centrais_chunk(c["meta"])
         nota_conceitos = f" [expressa centralmente: {', '.join(conceitos)}]" if conceitos else ""
@@ -302,7 +330,7 @@ def _preparar_geracao(pergunta: str, nivel: int, lingua: str = "pt",
     relacoes = expandir_por_grafo(classificacao["sefirot"])
 
     if classificacao["protocolo_lacuna"]:
-        chunks = []
+        chunks = _chunks_sem_sefirah(vizinhos)
     else:
         alvos = set(classificacao["sefirot"]) | set(classificacao["entidades"])
         alvos |= set(relacoes["sefirot_expandidas"])
