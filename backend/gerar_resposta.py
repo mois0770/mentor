@@ -270,6 +270,14 @@ def _montar_contexto(classificacao: dict, chunks: list[dict], relacoes: dict) ->
         "Trechos de fonte disponíveis para fundamentar a resposta (não os cite com números "
         "no texto — apenas use o conteúdo deles com naturalidade):",
     ]
+    if not chunks:
+        # 2026-11-15: sem trechos, o modelo dizia "não tenho em mãos", "no que foi reunido
+        # para esta conversa"... Avisar aqui como admitir a lacuna sem falar do material.
+        partes.append(
+            "(nenhum trecho para esta pergunta. Admita numa frase natural que VOCÊ ainda não consegue "
+            "aprofundar esse ponto com segurança — nunca dê a entender que a Filosofia Chabad não "
+            "trata o tema — e não fale de fontes, trechos, material, do que foi reunido ou do que "
+            "você tem em mãos; não use conhecimento geral de Cabalá para afirmar conteúdo.)")
     for c in chunks:
         conceitos = _conceitos_centrais_chunk(c["meta"])
         nota_conceitos = f" [expressa centralmente: {', '.join(conceitos)}]" if conceitos else ""
