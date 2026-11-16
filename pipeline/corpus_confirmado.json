@@ -52536,6 +52536,108 @@
         }
       ],
       "observacoes_documento": "Texto do autor sobre vida e morte: D'us é fonte da vida, por isso a morte é o oposto da santidade e gera impureza ritual (Tabernáculo, Templo); diante da morte, a entropia faz a vida parecer fútil e provoca paralisia espiritual; a purificação ajuda a superar a tristeza, manifesta ou latente, e a recuperar o entusiasmo e a vitalidade da santidade."
+    },
+    {
+      "id": "Luto.odt__0__e2a0a78220",
+      "texto": "- - O verdadeiro vínculo entre entes queridos não se dá por meio do corpo físico, mas sim pelas qualidades da alma e do espírito, que constituem a essência de uma pessoa.",
+      "posicao": 0,
+      "documento": "Luto.odt",
+      "pasta": "Novos/15",
+      "caminho": "/home/m/Educador/Mentor/fontes/Novos/15/Luto.odt",
+      "autoria": "autor_projeto",
+      "temas": [
+        "Saude_Mental",
+        "Relacionamento"
+      ],
+      "sefirot_define": [],
+      "sefirot_expressa": [],
+      "entidades": [],
+      "conceitos_estruturais": [
+        {
+          "conceito": "Dirá BeTachtonim",
+          "peso": 0,
+          "justificativa": "Não trata da morada Divina."
+        },
+        {
+          "conceito": "Moach Sholet Al HaLev",
+          "peso": 1,
+          "justificativa": "Consolo pela compreensão de que o vínculo é de alma, e que o sentimento da perda passa; sem tratar de mente sobre coração."
+        },
+        {
+          "conceito": "Adon Olam",
+          "peso": 0,
+          "justificativa": "Não trata da atuação Divina atemporal."
+        }
+      ],
+      "observacoes_documento": "Texto do autor sobre o luto: o vínculo verdadeiro entre entes queridos é de alma e espírito, não de corpo; a morte separa corpo e alma, mas a alma vive eternamente e continua ligada à família, partilhando suas dores e alegrias, ainda que não se possa vê-la nem tocá-la; a morte é como uma roda e, segundo os ensinamentos do rei Salomão, o sentimento da perda de um parente também passa."
+    },
+    {
+      "id": "Luto.odt__1__54dd6bdca4",
+      "texto": "A morte separa o corpo da alma, mas a alma continua a viver — uma vida eterna — e permanece conectada à família. Ela partilha da dor deles e alegra-se com as suas alegrias.",
+      "posicao": 1,
+      "documento": "Luto.odt",
+      "pasta": "Novos/15",
+      "caminho": "/home/m/Educador/Mentor/fontes/Novos/15/Luto.odt",
+      "autoria": "autor_projeto",
+      "temas": [
+        "Saude_Mental",
+        "Relacionamento"
+      ],
+      "sefirot_define": [],
+      "sefirot_expressa": [],
+      "entidades": [],
+      "conceitos_estruturais": [
+        {
+          "conceito": "Dirá BeTachtonim",
+          "peso": 0,
+          "justificativa": "Não trata da morada Divina."
+        },
+        {
+          "conceito": "Moach Sholet Al HaLev",
+          "peso": 1,
+          "justificativa": "Consolo pela compreensão de que o vínculo é de alma, e que o sentimento da perda passa; sem tratar de mente sobre coração."
+        },
+        {
+          "conceito": "Adon Olam",
+          "peso": 0,
+          "justificativa": "Não trata da atuação Divina atemporal."
+        }
+      ],
+      "observacoes_documento": "Texto do autor sobre o luto: o vínculo verdadeiro entre entes queridos é de alma e espírito, não de corpo; a morte separa corpo e alma, mas a alma vive eternamente e continua ligada à família, partilhando suas dores e alegrias, ainda que não se possa vê-la nem tocá-la; a morte é como uma roda e, segundo os ensinamentos do rei Salomão, o sentimento da perda de um parente também passa."
+    },
+    {
+      "id": "Luto.odt__2__ac4a9f5b94",
+      "texto": "Não podemos ver nem tocar essa resposta, pois a conexão física foi rompida. A morte é como uma roda, e, como baseado nos ensinamentos do rei Salomão: \"o sentimento da perda de uma parente também passa\".",
+      "posicao": 2,
+      "documento": "Luto.odt",
+      "pasta": "Novos/15",
+      "caminho": "/home/m/Educador/Mentor/fontes/Novos/15/Luto.odt",
+      "autoria": "autor_projeto",
+      "temas": [
+        "Saude_Mental",
+        "Relacionamento"
+      ],
+      "sefirot_define": [],
+      "sefirot_expressa": [],
+      "entidades": [],
+      "conceitos_estruturais": [
+        {
+          "conceito": "Dirá BeTachtonim",
+          "peso": 0,
+          "justificativa": "Não trata da morada Divina."
+        },
+        {
+          "conceito": "Moach Sholet Al HaLev",
+          "peso": 1,
+          "justificativa": "Consolo pela compreensão de que o vínculo é de alma, e que o sentimento da perda passa; sem tratar de mente sobre coração."
+        },
+        {
+          "conceito": "Adon Olam",
+          "peso": 0,
+          "justificativa": "Não trata da atuação Divina atemporal."
+        }
+      ],
+      "observacoes_documento": "Texto do autor sobre o luto: o vínculo verdadeiro entre entes queridos é de alma e espírito, não de corpo; a morte separa corpo e alma, mas a alma vive eternamente e continua ligada à família, partilhando suas dores e alegrias, ainda que não se possa vê-la nem tocá-la; a morte é como uma roda e, segundo os ensinamentos do rei Salomão, o sentimento da perda de um parente também passa."
     }
   ]
 }
