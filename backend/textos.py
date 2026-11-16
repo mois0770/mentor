@@ -64,7 +64,7 @@ TEXTOS = {
         "aceite_intro": (
             "O Mentor é uma **inteligência artificial**, não uma pessoa. As respostas podem conter erros "
             "e não substituem um rabino, um médico, um psicólogo ou outro profissional. "
-            "**Não gravamos as suas conversas**, mas, para gerar cada resposta, as perguntas são enviadas "
+            "**Por padrão, não gravamos as suas conversas**, mas, para gerar cada resposta, as perguntas são enviadas "
             "a provedores de inteligência artificial nos Estados Unidos.\n\n"
             "Numa pergunta, você pode mencionar a sua religião, saúde, vida familiar ou vida íntima. "
             "A lei chama isso de **dados sensíveis** e exige o seu consentimento específico, abaixo."),
@@ -239,7 +239,7 @@ TEXTOS = {
         "aceite_intro": (
             "Mentor is an **artificial intelligence**, not a person. Its answers may contain mistakes "
             "and do not replace a rabbi, a doctor, a psychologist or any other professional. "
-            "**We do not store your conversations**, but to generate each answer the questions are sent "
+            "**By default, we do not store your conversations**, but to generate each answer the questions are sent "
             "to artificial intelligence providers in the United States.\n\n"
             "In a question you may mention your religion, health, family life or intimate life. "
             "Brazilian law calls this **sensitive data** and requires your specific consent, below."),
@@ -413,7 +413,7 @@ TEXTOS = {
         "aceite_intro": (
             "El Mentor es una **inteligencia artificial**, no una persona. Las respuestas pueden contener "
             "errores y no reemplazan a un rabino, un médico, un psicólogo ni a otro profesional. "
-            "**No guardamos tus conversaciones**, pero, para generar cada respuesta, las preguntas se envían "
+            "**Por defecto, no guardamos tus conversaciones**, pero, para generar cada respuesta, las preguntas se envían "
             "a proveedores de inteligencia artificial en los Estados Unidos.\n\n"
             "En una pregunta puedes mencionar tu religión, salud, vida familiar o vida íntima. "
             "La ley brasileña llama a esto **datos sensibles** y exige tu consentimiento específico, abajo."),
