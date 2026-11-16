@@ -89,9 +89,28 @@ def _id_estavel(documento: str, posicao: int, texto: str) -> str:
     return f"{base}__{posicao}__{resumo}"
 
 
-def processar_documento(caminho: Path) -> list[ChunkBruto]:
+def agrupar_paragrafos(texto: str, grupos: list[list[int]]) -> list[str]:
+    """Divisão manual: cada grupo de índices de parágrafo (separados por linha
+    em branco, sem marcadores de lista vazios) vira um chunk. Para textos
+    curtos onde a divisão automática separa uma frase do parágrafo de que ela
+    depende (ex.: Novos/15/Luto: "essa resposta" remete ao parágrafo anterior)."""
+    paragrafos = []
+    for bloco in texto.split("\n\n"):
+        junto = " ".join(linha.strip() for linha in bloco.splitlines()).lstrip("- ").strip()
+        if junto:
+            paragrafos.append(junto)
+    usados = sorted(i for g in grupos for i in g)
+    if usados != list(range(len(paragrafos))):
+        raise ValueError(f"grupos_paragrafos {grupos} não cobrem os {len(paragrafos)} parágrafos")
+    return [" ".join(paragrafos[i] for i in g) for g in grupos]
+
+
+def processar_documento(caminho: Path, grupos_paragrafos: list[list[int]] | None = None) -> list[ChunkBruto]:
     texto = carregar_texto(caminho)
-    paragrafos = chunkear_por_paragrafo(texto)
+    if grupos_paragrafos:
+        paragrafos = agrupar_paragrafos(texto, grupos_paragrafos)
+    else:
+        paragrafos = chunkear_por_paragrafo(texto)
     return [
         ChunkBruto(
             id=_id_estavel(caminho.name, i, paragrafo),

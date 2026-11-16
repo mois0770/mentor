@@ -58,7 +58,7 @@ def gerar() -> dict:
             erros.append(str(e))
             continue
 
-        chunks_brutos = processar_documento(caminho)
+        chunks_brutos = processar_documento(caminho, doc.get("grupos_paragrafos"))
         entidades_doc = doc.get("entidades", [])
         for c in chunks_brutos:
             # Entidade só é aplicada ao chunk se o nome dela aparecer de fato
