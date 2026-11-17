@@ -9,17 +9,17 @@ PADRAO = "pt"
 TEXTOS = {
     "pt": {
         # Login e cadastro
-        "lema": "Respostas segundo as Sefirot, que revelam a essência.",
+        "lema": "Respostas à luz das Sefirot.",
         "apresentacao": (
             "Há perguntas que a internet não responde: sobre conduta, propósito e dúvidas "
             "existenciais. O Mentor responde segundo as Sefirot — as manifestações de D'us "
             "que são a matéria-prima de tudo o que existe, inclusive de você. Fundamentado "
-            "na Filosofia Chabad, parte integrante da Torá, ele vai à raiz do problema, "
-            "não apenas ao sintoma. E cada resposta desenvolve, ao mesmo tempo, o seu "
+            "na Filosofia Chabad, parte integrante da Torá, ele busca a raiz da questão, "
+            "não só a superfície. E cada resposta desenvolve, ao mesmo tempo, o seu "
             "raciocínio e o seu lado espiritual."),
         "beneficios": (
             "✓ Respostas segundo as Sefirot sobre conduta, comportamento e dúvidas existenciais\n\n"
-            "✓ Bem-estar físico, mental e espiritual: a harmonia das suas Sefirot\n\n"
+            "✓ Reflexão sobre equilíbrio pessoal e espiritual, à luz das suas Sefirot\n\n"
             "✓ Escolha a profundidade da resposta — e experimente grátis"),
         "aba_criar": "Criar conta grátis",
         "aba_entrar": "Entrar",
@@ -72,15 +72,28 @@ TEXTOS = {
         "aceite_idade": "Declaro que tenho 18 anos ou mais e moro no Brasil.",
         "aceite_sensiveis": (
             "Consinto que as informações sensíveis que eu escrever (como religião, saúde, vida familiar "
-            "ou íntima) sejam tratadas só para gerar as respostas e, se eu avaliar uma resposta, para "
-            "melhorar o serviço, e que sejam enviadas aos provedores de inteligência artificial nos "
-            "Estados Unidos (LGPD, art. 11, I, e art. 33, VIII)."),
+            "ou íntima) sejam tratadas só para gerar as respostas e, se eu avaliar uma resposta, para melhorar o serviço (LGPD, art. 11, I)."),
         "aceite_botao": "Aceitar e começar",
         "aceite_sair": "Não aceito",
-        "aceite_rodape": ("Sem esse aceite não é possível usar o Mentor. Você pode revogar o consentimento "
-                          "quando quiser, de graça, pelo e-mail {}."),
+        "aceite_rodape": (
+            "**Sem os dois consentimentos acima não é possível usar o Mentor**, porque não temos como "
+            "impedir que dados sensíveis apareçam numa pergunta. Você pode revogá-los quando quiser, de graça, "
+            "em **Revogar consentimento e excluir conta**, dentro do app, ou pelo e-mail {}."),
         "aceite_recusado": "Sem o aceite não é possível usar o Mentor. Se mudar de ideia, é só entrar de novo.",
         "aceite_erro": "Não foi possível registrar ou conferir o seu aceite agora. Tente de novo em alguns minutos.",
+        "aceite_exterior": ("Consinto que essas informações sejam enviadas aos provedores de inteligência artificial "
+            "nos Estados Unidos, que geram as respostas (LGPD, art. 33, VIII)."),
+        "revogar_titulo": "Revogar consentimento e excluir conta",
+        "revogar_texto": ("Isto revoga o seu consentimento e **exclui a sua conta, que é a mesma no Mentor e no Parceiro**. "
+            "Apagamos na hora a contagem de uso e as consultas guardadas. Fica só o registro do seu aceite, "
+            "para provar o consentimento (Política de Privacidade, seção 4). As avaliações já enviadas podem ser "
+            "excluídas a pedido, pelo e-mail de contato.\n\n"
+            "Se você tem um plano pago, cancele também a assinatura na Kiwify: excluir a conta não cancela a cobrança."),
+        "revogar_confirmar": "Entendi que a minha conta será excluída nos dois apps.",
+        "revogar_botao": "Excluir minha conta",
+        "conta_excluida": "Sua conta foi excluída e o seu consentimento, revogado. Se quiser voltar, é só criar uma conta nova.",
+        "feedback_aviso": "Ao avaliar, a pergunta e a resposta vão junto com a avaliação, e nós as lemos para melhorar o serviço.",
+        "sugestao_aviso": "A sugestão vai junto com a última pergunta e resposta desta conversa, e nós a lemos.",
         # Painel lateral
         "preparando": "Preparando a base de conhecimento…",
         "perguntas_hoje": "Perguntas hoje: {}/{}",
@@ -156,8 +169,7 @@ TEXTOS = {
             "Faça qualquer pergunta sobre conduta, propósito ou dúvidas existenciais. "
             "A resposta seguirá as Sefirot — as manifestações de D'us que formam tudo "
             "o que existe, inclusive você — e buscará a essência do problema. Porque "
-            "quanto mais se entende a essência, melhor se resolve. E porque o bem-estar "
-            "físico, mental e espiritual depende da harmonia das suas Sefirot."),
+            "quanto mais se entende a essência, melhor se resolve."),
         "sugestoes_legenda": "Não sabe por onde começar? Toque em uma destas:",
         "perguntas_sugeridas": [
             "O que são as Sefirot e como a harmonia delas melhora meu bem-estar?",
@@ -185,17 +197,17 @@ TEXTOS = {
         "erro_geracao": "Não consegui gerar uma resposta agora. Tente novamente em alguns instantes.",
     },
     "en": {
-        "lema": "Answers according to the Sefirot, which reveal the essence.",
+        "lema": "Answers in the light of the Sefirot.",
         "apresentacao": (
             "Some questions the internet can't answer: about conduct, purpose and existential "
             "doubts. Mentor answers according to the Sefirot — the manifestations of G-d that "
             "are the raw material of everything that exists, including you. Grounded in Chabad "
-            "Philosophy, an integral part of the Torah, it goes to the root of the problem, not "
-            "just the symptom. And each answer develops, at the same time, your reasoning and "
+            "Philosophy, an integral part of the Torah, it looks for the root of the question, not "
+            "just the surface. And each answer develops, at the same time, your reasoning and "
             "your spiritual side."),
         "beneficios": (
             "✓ Answers according to the Sefirot on conduct, behavior and existential doubts\n\n"
-            "✓ Physical, mental and spiritual well-being: the harmony of your Sefirot\n\n"
+            "✓ Reflection on personal and spiritual balance, in the light of your Sefirot\n\n"
             "✓ Choose how deep the answer goes — and try it for free"),
         "aba_criar": "Create free account",
         "aba_entrar": "Sign in",
@@ -247,15 +259,28 @@ TEXTOS = {
         "aceite_idade": "I declare that I am 18 or older and live in Brazil.",
         "aceite_sensiveis": (
             "I consent to the sensitive information I write (such as religion, health, family or intimate "
-            "life) being processed only to generate the answers and, if I rate an answer, to improve the "
-            "service, and to it being sent to the artificial intelligence providers in the United States "
-            "(LGPD, art. 11, I, and art. 33, VIII)."),
+            "life) being processed only to generate the answers and, if I rate an answer, to improve the service (LGPD, art. 11, I)."),
         "aceite_botao": "Accept and start",
         "aceite_sair": "I do not accept",
-        "aceite_rodape": ("Without this acceptance you cannot use Mentor. You may withdraw your consent "
-                          "at any time, free of charge, by e-mail at {}."),
+        "aceite_rodape": (
+            "**Without the two consents above you cannot use Mentor**, because we cannot prevent "
+            "sensitive data from appearing in a question. You may withdraw them at any time, free of charge, "
+            "under **Withdraw consent and delete account**, inside the app, or by e-mail at {}."),
         "aceite_recusado": "Without acceptance you cannot use Mentor. If you change your mind, just sign in again.",
         "aceite_erro": "We couldn't record or check your acceptance right now. Please try again in a few minutes.",
+        "aceite_exterior": ("I consent to this information being sent to the artificial intelligence providers in "
+            "the United States that generate the answers (LGPD, art. 33, VIII)."),
+        "revogar_titulo": "Withdraw consent and delete account",
+        "revogar_texto": ("This withdraws your consent and **deletes your account, which is the same for Mentor and Parceiro**. "
+            "We immediately erase your usage count and saved queries. Only the record of your acceptance remains, "
+            "as proof of consent (Privacy Policy, section 4). Ratings you already sent can be deleted on "
+            "request, by e-mail.\n\n"
+            "If you have a paid plan, also cancel the subscription at Kiwify: deleting the account does not stop billing."),
+        "revogar_confirmar": "I understand my account will be deleted in both apps.",
+        "revogar_botao": "Delete my account",
+        "conta_excluida": "Your account has been deleted and your consent withdrawn. To come back, just create a new account.",
+        "feedback_aviso": "When you rate, the question and the answer are sent with your rating, and we read them to improve the service.",
+        "sugestao_aviso": "Your suggestion is sent with the last question and answer of this conversation, and we read it.",
         "preparando": "Preparing the knowledge base…",
         "perguntas_hoje": "Questions today: {}/{}",
         "como_funciona_titulo": "📌 How Mentor works",
@@ -330,8 +355,7 @@ TEXTOS = {
             "Ask any question about conduct, purpose or existential doubts. The answer will "
             "follow the Sefirot — the manifestations of G-d that form everything that exists, "
             "including you — and will seek the essence of the problem. Because the better you "
-            "understand the essence, the better you solve it. And because physical, mental and "
-            "spiritual well-being depends on the harmony of your Sefirot."),
+            "understand the essence, the better you solve it."),
         "sugestoes_legenda": "Not sure where to start? Tap one of these:",
         "perguntas_sugeridas": [
             "What are the Sefirot and how does their harmony improve my well-being?",
@@ -359,17 +383,17 @@ TEXTOS = {
         "erro_geracao": "I couldn't generate an answer right now. Please try again in a moment.",
     },
     "es": {
-        "lema": "Respuestas según las Sefirot, que revelan la esencia.",
+        "lema": "Respuestas a la luz de las Sefirot.",
         "apresentacao": (
             "Hay preguntas que internet no responde: sobre conducta, propósito y dudas "
             "existenciales. El Mentor responde según las Sefirot — las manifestaciones de Di-s "
             "que son la materia prima de todo lo que existe, incluso de ti. Basado en la "
-            "Filosofía Jabad, parte integrante de la Torá, va a la raíz del problema, no solo "
-            "al síntoma. Y cada respuesta desarrolla, al mismo tiempo, tu razonamiento y tu "
+            "Filosofía Jabad, parte integrante de la Torá, busca la raíz de la cuestión, no solo "
+            "la superficie. Y cada respuesta desarrolla, al mismo tiempo, tu razonamiento y tu "
             "lado espiritual."),
         "beneficios": (
             "✓ Respuestas según las Sefirot sobre conducta, comportamiento y dudas existenciales\n\n"
-            "✓ Bienestar físico, mental y espiritual: la armonía de tus Sefirot\n\n"
+            "✓ Reflexión sobre el equilibrio personal y espiritual, a la luz de tus Sefirot\n\n"
             "✓ Elige la profundidad de la respuesta — y pruébalo gratis"),
         "aba_criar": "Crear cuenta gratis",
         "aba_entrar": "Entrar",
@@ -421,15 +445,28 @@ TEXTOS = {
         "aceite_idade": "Declaro que tengo 18 años o más y vivo en Brasil.",
         "aceite_sensiveis": (
             "Consiento que la información sensible que escriba (como religión, salud, vida familiar o "
-            "íntima) se trate solo para generar las respuestas y, si califico una respuesta, para mejorar "
-            "el servicio, y que se envíe a los proveedores de inteligencia artificial en los Estados "
-            "Unidos (LGPD, art. 11, I, y art. 33, VIII)."),
+            "íntima) se trate solo para generar las respuestas y, si califico una respuesta, para mejorar el servicio (LGPD, art. 11, I)."),
         "aceite_botao": "Aceptar y empezar",
         "aceite_sair": "No acepto",
-        "aceite_rodape": ("Sin esta aceptación no es posible usar el Mentor. Puedes revocar tu consentimiento "
-                          "cuando quieras, gratis, por el correo {}."),
+        "aceite_rodape": (
+            "**Sin los dos consentimientos de arriba no es posible usar el Mentor**, porque no podemos "
+            "impedir que aparezcan datos sensibles en una pregunta. Puedes revocarlos cuando quieras, gratis, "
+            "en **Revocar consentimiento y eliminar cuenta**, dentro de la app, o por el correo {}."),
         "aceite_recusado": "Sin la aceptación no es posible usar el Mentor. Si cambias de idea, solo vuelve a entrar.",
         "aceite_erro": "No pudimos registrar ni verificar tu aceptación ahora. Inténtalo de nuevo en unos minutos.",
+        "aceite_exterior": ("Consiento que esta información se envíe a los proveedores de inteligencia artificial "
+            "en los Estados Unidos que generan las respuestas (LGPD, art. 33, VIII)."),
+        "revogar_titulo": "Revocar consentimiento y eliminar cuenta",
+        "revogar_texto": ("Esto revoca tu consentimiento y **elimina tu cuenta, que es la misma en el Mentor y en el Parceiro**. "
+            "Borramos de inmediato el conteo de uso y las consultas guardadas. Solo queda el registro de tu aceptación, "
+            "como prueba del consentimiento (Política de Privacidad, sección 4). Las calificaciones ya enviadas se pueden "
+            "eliminar a pedido, por correo.\n\n"
+            "Si tienes un plan de pago, cancela también la suscripción en Kiwify: eliminar la cuenta no cancela el cobro."),
+        "revogar_confirmar": "Entiendo que mi cuenta se eliminará en las dos apps.",
+        "revogar_botao": "Eliminar mi cuenta",
+        "conta_excluida": "Tu cuenta fue eliminada y tu consentimiento, revocado. Para volver, solo crea una cuenta nueva.",
+        "feedback_aviso": "Al calificar, la pregunta y la respuesta se envían con tu calificación, y las leemos para mejorar el servicio.",
+        "sugestao_aviso": "La sugerencia se envía con la última pregunta y respuesta de esta conversación, y la leemos.",
         "preparando": "Preparando la base de conocimiento…",
         "perguntas_hoje": "Preguntas hoy: {}/{}",
         "como_funciona_titulo": "📌 Cómo funciona el Mentor",
@@ -505,8 +542,7 @@ TEXTOS = {
             "Haz cualquier pregunta sobre conducta, propósito o dudas existenciales. La respuesta "
             "seguirá las Sefirot — las manifestaciones de Di-s que forman todo lo que existe, "
             "incluso tú — y buscará la esencia del problema. Porque cuanto mejor se entiende la "
-            "esencia, mejor se resuelve. Y porque el bienestar físico, mental y espiritual depende "
-            "de la armonía de tus Sefirot."),
+            "esencia, mejor se resuelve."),
         "sugestoes_legenda": "¿No sabes por dónde empezar? Toca una de estas:",
         "perguntas_sugeridas": [
             "¿Qué son las Sefirot y cómo su armonía mejora mi bienestar?",

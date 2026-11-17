@@ -14,6 +14,7 @@ from backend.conta import (
     confirmar,
     criar,
     entrar,
+    excluir,
     pedir_nova_senha,
     plano,
     reenviar_codigo,
@@ -247,3 +248,25 @@ def tela(T, legado) -> dict | None:
                     except (ErroConta, ContaIndisponivel) as e:
                         _erro(T, e)
     return None
+
+
+def revogar(T, conta_id: str) -> None:
+    """"Revogar consentimento e excluir conta" (2026-11-16), sempre à mão:
+    a revogação tem de ser tão fácil quanto o aceite (LGPD art. 8º § 5º).
+    Pede uma confirmação; depois de excluir, volta para a tela de entrada,
+    mantendo só a língua."""
+    with st.expander(T("revogar_titulo")):
+        st.markdown(T("revogar_texto"))
+        confirma = st.checkbox(T("revogar_confirmar"), key="revogar_confirmar")
+        if st.button(T("revogar_botao"), key="revogar_botao", disabled=not confirma):
+            try:
+                excluir(conta_id)
+            except ContaIndisponivel:
+                st.error(T("conta_indisponivel"))
+                return
+            lingua = st.session_state.get("lingua")
+            st.session_state.clear()
+            if lingua:
+                st.session_state["lingua"] = lingua
+            st.session_state["conta_excluida"] = True
+            st.rerun()

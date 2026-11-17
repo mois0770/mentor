@@ -14,11 +14,17 @@ Parceiro) e na resposta do Claude de 2026-11-06:
         versao_politica text not null,
         maior_e_residente boolean not null,
         consentimento_sensiveis boolean not null,
+        consentimento_exterior boolean not null default false,
         lingua text,
         aceito_em timestamptz not null default now()
     );
     create index on aceites (app, usuario_id);
     alter table aceites enable row level security;
+
+Coluna consentimento_exterior (2026-11-16, caixa separada para o envio aos
+EUA, art. 33, VIII):
+
+    alter table aceites add column consentimento_exterior boolean not null default false;
 
 Sem Supabase configurado (dev local), o aceite vale só para a sessão.
 Mudou a versão dos Termos ou da Política no site: mude VERSAO_* aqui, e todos
@@ -83,7 +89,8 @@ def registrar_aceite(usuario_id: str, lingua: str = "pt") -> bool:
         resp = requests.post(url, timeout=10, headers={**headers, "Prefer": "return=minimal"}, json={
             "app": _APP, "usuario_id": usuario_id,
             "versao_termos": VERSAO_TERMOS, "versao_politica": VERSAO_POLITICA,
-            "maior_e_residente": True, "consentimento_sensiveis": True, "lingua": lingua,
+            "maior_e_residente": True, "consentimento_sensiveis": True, "consentimento_exterior": True,
+            "lingua": lingua,
             "aceito_em": datetime.now(timezone.utc).isoformat()})
         resp.raise_for_status()
         return True

@@ -42,11 +42,26 @@ from backend.openrouter_client import ErroOpenRouter
 from backend.textos import LINGUAS, PADRAO, TEXTOS
 from config import get_sentry_dsn
 
+def _sem_conteudo(evento: dict, _dica: dict) -> dict:
+    """Nada do que a pessoa escreveu vai ao Sentry (2026-11-16; Política, seção 2:
+    legítimo interesse não cobre dado sensível, LGPD art. 11). Ficam o tipo do
+    erro e a pilha (arquivo, função, linha); saem a mensagem do erro (pode citar
+    a pergunta ou a resposta), variáveis, pedido e dados extras."""
+    for excecao in (evento.get("exception") or {}).get("values") or []:
+        excecao["value"] = ""
+        for quadro in (excecao.get("stacktrace") or {}).get("frames") or []:
+            quadro.pop("vars", None)
+    for chave in ("logentry", "message", "request", "extra", "breadcrumbs", "user"):
+        evento.pop(chave, None)
+    return evento
+
+
 # Monitoramento de erro (2026-08-12, portado do Mashpia) — sem SENTRY_DSN
 # configurado, não inicializa (não trava uso local sem conta no Sentry).
 _sentry_dsn = get_sentry_dsn()
 if _sentry_dsn:
-    sentry_sdk.init(dsn=_sentry_dsn, traces_sample_rate=0.0, send_default_pii=False)
+    sentry_sdk.init(dsn=_sentry_dsn, traces_sample_rate=0.0, send_default_pii=False,
+                    include_local_variables=False, max_breadcrumbs=0, before_send=_sem_conteudo)
 
 st.set_page_config(page_title="Mentor", page_icon="✡", layout="wide")
 
@@ -97,6 +112,8 @@ def _verificar_senha() -> bool:
 
     if st.session_state.pop("recusou_aceite", False):
         st.info(T("aceite_recusado"))
+    if st.session_state.pop("conta_excluida", False):
+        st.success(T("conta_excluida"))
 
     tela_conta.topo(T, _seletor_lingua, "Mentor")
     st.markdown(
@@ -144,11 +161,15 @@ def _tela_de_aceite() -> bool:
         termos = st.checkbox(T("aceite_termos").format(URL_TERMOS, URL_POLITICA), key="aceite_termos")
         idade = st.checkbox(T("aceite_idade"), key="aceite_idade")
         sensiveis = st.checkbox(T("aceite_sensiveis"), key="aceite_sensiveis")
-    st.caption(T("aceite_rodape").format(EMAIL_CONTATO))
+        # Transferência para o exterior numa caixa à parte (art. 33, VIII: consentimento
+        # "específico e em destaque, distinto das outras finalidades") — 2026-11-16.
+        exterior = st.checkbox(T("aceite_exterior"), key="aceite_exterior")
+    # Condição de uso em destaque (art. 9º, § 3º), não em letra miúda.
+    st.warning(T("aceite_rodape").format(EMAIL_CONTATO))
     col_aceitar, col_sair, _ = st.columns([1, 1, 2])
     with col_aceitar:
         if st.button(T("aceite_botao"), type="primary", use_container_width=True,
-                     disabled=not (termos and idade and sensiveis)):
+                     disabled=not (termos and idade and sensiveis and exterior)):
             try:
                 registrar_aceite(usuario, st.session_state.lingua)
             except AceiteIndisponivel:
@@ -381,8 +402,12 @@ with st.sidebar:
                     st.rerun()
                 else:
                     st.warning(T("escreva_algo"))
+            st.caption(T("sugestao_aviso"))
             if _sugestao_enviada:
                 st.success(T("sugestao_ok"))
+
+    with st.container(border=True, key="caixa_revogar"):
+        tela_conta.revogar(T, usuario_id)
 
 tela_conta.topo(T, _seletor_lingua, "Mentor")
 st.markdown(
@@ -436,6 +461,8 @@ def _exibir_feedback(indice: int, pergunta: str, resposta: str) -> None:
     em vez de uma vez só pra conversa inteira. Guarda em session_state pra
     não regravar a cada rerun quando o valor não mudou."""
     valor = st.feedback("thumbs", key=f"feedback_{indice}")
+    # A avaliação é um consentimento à parte (Política, seção 3): avisar na hora.
+    st.caption(T("feedback_aviso"))
     chave_registrado = f"feedback_registrado_{indice}"
     if valor is not None and st.session_state.get(chave_registrado) != valor:
         salvar_feedback(

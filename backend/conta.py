@@ -17,6 +17,8 @@ O id da conta (uuid do Supabase) é o usuario_id nas tabelas uso e aceites:
 nada de e-mail nelas.
 """
 
+import re
+
 import requests
 
 from config import get_supabase_config
@@ -159,3 +161,32 @@ def plano(conta_id: str, email: str = "") -> str:
     """"livre" para os testadores convidados (lista `testadores` nos Secrets, sem limite
     de vezes); senão "teste". Com a Kiwify, o assinante virá da assinatura."""
     return "livre" if _email(email) in _testadores() else "teste"
+
+
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+def excluir(conta_id: str) -> None:
+    """Revogar o consentimento e excluir a conta (2026-11-16; Política, seção 3,
+    e LGPD art. 8º § 5º: revogação "gratuita e facilitada", no próprio app).
+    Vale para os dois apps, porque a conta é a mesma. Apaga a contagem de uso
+    e as consultas guardadas (dos dois apps) e a conta no Supabase Auth. O
+    registro do aceite e do histórico de consentimento fica, para provar o
+    consentimento (Política, seção 4). Contas antigas do Parceiro (nome nos
+    Secrets, não uuid) não estão no Supabase Auth: só os dados são apagados."""
+    if not conta_id:   # sem id, o filtro abaixo apagaria a tabela inteira
+        raise ValueError("conta sem id")
+    url_auth, cabecalho = _destino()
+    cabecalho = {**cabecalho, "Authorization": f"Bearer {cabecalho['apikey']}"}
+    rest = url_auth.removesuffix("/auth/v1") + "/rest/v1"
+    try:
+        for tabela in ("uso", "consultas"):
+            resp = requests.delete(f"{rest}/{tabela}", headers=cabecalho, timeout=15,
+                                   params={"usuario_id": f"eq.{conta_id}"})
+            resp.raise_for_status()
+        if _UUID.match(conta_id):
+            resp = requests.delete(f"{url_auth}/admin/users/{conta_id}", headers=cabecalho, timeout=15)
+            if resp.status_code != 404:   # 404: a conta já não existe
+                resp.raise_for_status()
+    except requests.RequestException as e:
+        raise ContaIndisponivel from e
