@@ -140,7 +140,9 @@ TEXTOS = {
         "hist_explicacao": (
             "Com **Lembrar minhas consultas** ligado, guardamos suas perguntas e respostas para "
             "você consultá-las depois e continuar a conversa a partir delas. Elas podem conter "
-            "informações pessoais, como fé, saúde e vida familiar. Só você vê. Você pode desligar "
+            "informações pessoais, como fé, saúde e vida familiar. Elas ficam guardadas na sua conta "
+            "e, no app, só você tem acesso a elas. Não as lemos, a não ser que você as envie numa "
+            "avaliação ou peça ajuda, ou por obrigação legal. Você pode desligar "
             "quando quiser, e desligar apaga tudo. Detalhes na [Política de Privacidade]({})."),
         "hist_concordo": "Concordo, lembrar minhas consultas",
         "hist_ligado": "Ligado desde {}. Novas consultas são guardadas.",
@@ -326,7 +328,9 @@ TEXTOS = {
         "hist_explicacao": (
             "With **Remember my consultations** on, we save your questions and answers so you can "
             "look at them later and continue the conversation from them. They may contain personal "
-            "information, such as faith, health and family life. Only you can see them. You can "
+            "information, such as faith, health and family life. They are stored in your account "
+            "and, in the app, only you have access to them. We do not read them, unless you send "
+            "them in a rating or ask for help, or when required by law. You can "
             "turn it off at any time, and turning it off deletes everything. Details in the "
             "[Privacy Policy]({})."),
         "hist_concordo": "I agree, remember my consultations",
@@ -513,7 +517,9 @@ TEXTOS = {
         "hist_explicacao": (
             "Con **Recordar mis consultas** activado, guardamos tus preguntas y respuestas para que "
             "puedas verlas después y continuar la conversación a partir de ellas. Pueden contener "
-            "información personal, como fe, salud y vida familiar. Solo tú las ves. Puedes "
+            "información personal, como fe, salud y vida familiar. Quedan guardadas en tu cuenta "
+            "y, en la app, solo tú tienes acceso a ellas. No las leemos, salvo que las envíes en "
+            "una valoración o pidas ayuda, o por obligación legal. Puedes "
             "desactivarlo cuando quieras, y desactivarlo borra todo. Detalles en la "
             "[Política de Privacidad]({})."),
         "hist_concordo": "Acepto, recordar mis consultas",
