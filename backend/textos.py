@@ -12,7 +12,7 @@ TEXTOS = {
         "lema": "Respostas à luz das Sefirot.",
         "apresentacao": (
             "Há perguntas que a internet não responde: sobre conduta, propósito e dúvidas "
-            "existenciais. O Mentor responde segundo as Sefirot — as manifestações de D'us "
+            "existenciais. O Mentor responde segundo o cabalístico conceito das Sefirot — as manifestações de D'us "
             "que são a matéria-prima de tudo o que existe, inclusive de você. Fundamentado "
             "na Filosofia Chabad, parte integrante da Torá, ele busca a raiz da questão, "
             "não só a superfície. E cada resposta desenvolve, ao mesmo tempo, o seu "
@@ -200,7 +200,7 @@ TEXTOS = {
         "lema": "Answers in the light of the Sefirot.",
         "apresentacao": (
             "Some questions the internet can't answer: about conduct, purpose and existential "
-            "doubts. Mentor answers according to the Sefirot — the manifestations of G-d that "
+            "doubts. Mentor answers according to the Kabbalistic concept of the Sefirot — the manifestations of G-d that "
             "are the raw material of everything that exists, including you. Grounded in Chabad "
             "Philosophy, an integral part of the Torah, it looks for the root of the question, not "
             "just the surface. And each answer develops, at the same time, your reasoning and "
@@ -386,7 +386,7 @@ TEXTOS = {
         "lema": "Respuestas a la luz de las Sefirot.",
         "apresentacao": (
             "Hay preguntas que internet no responde: sobre conducta, propósito y dudas "
-            "existenciales. El Mentor responde según las Sefirot — las manifestaciones de Di-s "
+            "existenciales. El Mentor responde según el concepto cabalístico de las Sefirot — las manifestaciones de Di-s "
             "que son la materia prima de todo lo que existe, incluso de ti. Basado en la "
             "Filosofía Jabad, parte integrante de la Torá, busca la raíz de la cuestión, no solo "
             "la superficie. Y cada respuesta desarrolla, al mismo tiempo, tu razonamiento y tu "
