@@ -72,7 +72,7 @@ TEXTOS = {
         "aceite_idade": "Declaro que tenho 18 anos ou mais e moro no Brasil.",
         "aceite_sensiveis": (
             "Consinto que as informações sensíveis que eu escrever (como religião, saúde, vida familiar "
-            "ou íntima) sejam tratadas só para gerar as respostas e, se eu avaliar uma resposta, para melhorar o serviço (LGPD, art. 11, I)."),
+            "ou íntima) sejam tratadas só para gerar as respostas (LGPD, art. 11, I)."),
         "aceite_botao": "Aceitar e começar",
         "aceite_sair": "Não aceito",
         "aceite_rodape": (
@@ -86,7 +86,7 @@ TEXTOS = {
         "revogar_titulo": "Revogar consentimento e excluir conta",
         "revogar_texto": ("Isto revoga o seu consentimento e **exclui a sua conta, que é a mesma no Mentor e no Parceiro**. "
             "Apagamos na hora a contagem de uso. Fica só o registro do seu aceite, "
-            "para provar o consentimento (Política de Privacidade, seção 4). As avaliações já enviadas podem ser "
+            "para provar o consentimento (Política de Privacidade, seção 4). As sugestões já enviadas podem ser "
             "excluídas a pedido, pelo e-mail de contato.\n\n"
             "Se você tem um plano pago, cancele também a assinatura na Kiwify: excluir a conta não cancela a cobrança."),
         "revogar_confirmar": "Entendi que a minha conta será excluída nos dois apps.",
@@ -96,7 +96,7 @@ TEXTOS = {
         "copiar": "📋 Copiar resposta",
         "copiado": "Resposta copiada.",
         "aviso_copia": "O Mentor não guarda as informações. A cópia é para uso exclusivo do usuário.",
-        "sugestao_aviso": "A sugestão vai junto com a última pergunta e resposta desta conversa, e nós a lemos.",
+        "sugestao_aviso": "Só o texto da sugestão é enviado, e nós o lemos. Não escreva dados pessoais.",
         # Painel lateral
         "preparando": "Preparando a base de conhecimento…",
         "perguntas_hoje": "Perguntas hoje: {}/{}",
@@ -264,7 +264,7 @@ TEXTOS = {
         "aceite_idade": "I declare that I am 18 or older and live in Brazil.",
         "aceite_sensiveis": (
             "I consent to the sensitive information I write (such as religion, health, family or intimate "
-            "life) being processed only to generate the answers and, if I rate an answer, to improve the service (LGPD, art. 11, I)."),
+            "life) being processed only to generate the answers (LGPD, art. 11, I)."),
         "aceite_botao": "Accept and start",
         "aceite_sair": "I do not accept",
         "aceite_rodape": (
@@ -278,7 +278,7 @@ TEXTOS = {
         "revogar_titulo": "Withdraw consent and delete account",
         "revogar_texto": ("This withdraws your consent and **deletes your account, which is the same for Mentor and Parceiro**. "
             "We immediately erase your usage count. Only the record of your acceptance remains, "
-            "as proof of consent (Privacy Policy, section 4). Ratings you already sent can be deleted on "
+            "as proof of consent (Privacy Policy, section 4). Suggestions you already sent can be deleted on "
             "request, by e-mail.\n\n"
             "If you have a paid plan, also cancel the subscription at Kiwify: deleting the account does not stop billing."),
         "revogar_confirmar": "I understand my account will be deleted in both apps.",
@@ -288,7 +288,7 @@ TEXTOS = {
         "copiar": "📋 Copy answer",
         "copiado": "Answer copied.",
         "aviso_copia": "The Mentor does not store this information. The copy is for the user's exclusive use.",
-        "sugestao_aviso": "Your suggestion is sent with the last question and answer of this conversation, and we read it.",
+        "sugestao_aviso": "Only the text of your suggestion is sent, and we read it. Do not write personal data.",
         "preparando": "Preparing the knowledge base…",
         "perguntas_hoje": "Questions today: {}/{}",
         "como_funciona_titulo": "📌 How Mentor works",
@@ -455,7 +455,7 @@ TEXTOS = {
         "aceite_idade": "Declaro que tengo 18 años o más y vivo en Brasil.",
         "aceite_sensiveis": (
             "Consiento que la información sensible que escriba (como religión, salud, vida familiar o "
-            "íntima) se trate solo para generar las respuestas y, si califico una respuesta, para mejorar el servicio (LGPD, art. 11, I)."),
+            "íntima) se trate solo para generar las respuestas (LGPD, art. 11, I)."),
         "aceite_botao": "Aceptar y empezar",
         "aceite_sair": "No acepto",
         "aceite_rodape": (
@@ -469,7 +469,7 @@ TEXTOS = {
         "revogar_titulo": "Revocar consentimiento y eliminar cuenta",
         "revogar_texto": ("Esto revoca tu consentimiento y **elimina tu cuenta, que es la misma en el Mentor y en el Parceiro**. "
             "Borramos de inmediato el conteo de uso. Solo queda el registro de tu aceptación, "
-            "como prueba del consentimiento (Política de Privacidad, sección 4). Las calificaciones ya enviadas se pueden "
+            "como prueba del consentimiento (Política de Privacidad, sección 4). Las sugerencias ya enviadas se pueden "
             "eliminar a pedido, por correo.\n\n"
             "Si tienes un plan de pago, cancela también la suscripción en Kiwify: eliminar la cuenta no cancela el cobro."),
         "revogar_confirmar": "Entiendo que mi cuenta se eliminará en las dos apps.",
@@ -479,7 +479,7 @@ TEXTOS = {
         "copiar": "📋 Copiar respuesta",
         "copiado": "Respuesta copiada.",
         "aviso_copia": "El Mentor no guarda la información. La copia es para uso exclusivo del usuario.",
-        "sugestao_aviso": "La sugerencia se envía con la última pregunta y respuesta de esta conversación, y la leemos.",
+        "sugestao_aviso": "Solo se envía el texto de la sugerencia, y lo leemos. No escribas datos personales.",
         "preparando": "Preparando la base de conocimiento…",
         "perguntas_hoje": "Preguntas hoy: {}/{}",
         "como_funciona_titulo": "📌 Cómo funciona el Mentor",

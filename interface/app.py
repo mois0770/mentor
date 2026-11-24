@@ -321,15 +321,10 @@ with st.sidebar:
             sugestao = st.text_area(T("sugestao_rotulo"), key="sugestao_input")
             if st.button(T("enviar"), key="enviar_sugestao_criador"):
                 if sugestao:
-                    ultimo = st.session_state.get("historico", [])
-                    ultimo = ultimo[-1] if ultimo else None
-                    salvar_feedback(
-                        avaliacao="(não informada)",
-                        sugestao=sugestao,
-                        pergunta=ultimo["pergunta"] if ultimo else None,
-                        resposta=ultimo["resposta"] if ultimo else None,
-                        usuario=usuario_id,
-                    )
+                    # Só o texto da sugestão: sem a pergunta e a resposta
+                    # (avaliação retirada e nada da conversa é guardado, 23/11/2026).
+                    salvar_feedback(avaliacao="(não informada)", sugestao=sugestao,
+                                    usuario=usuario_id)
                     st.session_state["_sugestao_enviada"] = True
                     st.rerun()
                 else:
@@ -442,39 +437,7 @@ try {{
 """, height=72)
 
 
-def _exibir_feedback(indice: int, pergunta: str, resposta: str) -> None:
-    """Thumbs por resposta (substitui a antiga 'Avaliação geral' da
-    sidebar). Grava via backend.feedback.salvar_feedback — mesmo mecanismo
-    (arquivo local + Sheets) já usado antes, só reaproveitado por resposta
-    em vez de uma vez só pra conversa inteira. Guarda em session_state pra
-    não regravar a cada rerun quando o valor não mudou."""
-    valor = st.feedback("thumbs", key=f"feedback_{indice}")
-    # A avaliação é um consentimento à parte (Política, seção 3): avisar na hora.
-    st.caption(T("feedback_aviso"))
-    chave_registrado = f"feedback_registrado_{indice}"
-    if valor is not None and st.session_state.get(chave_registrado) != valor:
-        salvar_feedback(
-            avaliacao="Muito boa" if valor == 1 else "Ruim",
-            sugestao="",
-            pergunta=pergunta,
-            resposta=resposta,
-            usuario=usuario_id,
-        )
-        st.session_state[chave_registrado] = valor
-
-    if valor == 0:
-        chave_comentario = f"feedback_comentario_{indice}"
-        chave_comentario_enviado = f"feedback_comentario_enviado_{indice}"
-        comentario = st.text_input(T("feedback_faltou"), key=chave_comentario)
-        if comentario and st.session_state.get(chave_comentario_enviado) != comentario:
-            salvar_feedback(
-                avaliacao="Ruim", sugestao=comentario,
-                pergunta=pergunta, resposta=resposta, usuario=usuario_id,
-            )
-            st.session_state[chave_comentario_enviado] = comentario
-
-
-for _indice_turno, turno in enumerate(st.session_state.historico):
+for turno in st.session_state.historico:
     with st.chat_message("user"):
         st.markdown(turno["pergunta"])
     with st.chat_message("assistant"):
@@ -483,7 +446,6 @@ for _indice_turno, turno in enumerate(st.session_state.historico):
         if turno.get("classificacao") and turno.get("relacoes_estruturais"):
             _exibir_classificacao(turno["nivel"], turno["classificacao"],
                                   turno["relacoes_estruturais"], turno.get("chunks_usados") or [])
-        _exibir_feedback(_indice_turno, turno["pergunta"], turno["resposta"])
 
 if not st.session_state.historico:
     st.markdown(T("boas_vindas"))
