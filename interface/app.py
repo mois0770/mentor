@@ -6,12 +6,14 @@ simples de rodar localmente, um processo só. Se quiser testar o caminho real
 via HTTP, dá pra trocar por chamadas requests ao servidor uvicorn depois.
 """
 
+import json
 import random
 import sys
 from pathlib import Path
 
 import sentry_sdk
 import streamlit as st
+import streamlit.components.v1 as components
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from backend.aceite import (
@@ -24,7 +26,6 @@ from backend.aceite import (
 )
 from backend import tela_conta
 from backend.cadastro import verificar_login
-from backend import historico as hist
 from backend.feedback import salvar_feedback
 from backend.gerar_resposta import NIVEIS, gerar_resposta_stream
 from backend.limites import (
@@ -212,8 +213,6 @@ def _garantir_indice() -> None:
 with st.spinner(T("preparando")):
     _garantir_indice()
 
-# Quantas consultas guardadas aparecem direto; as outras ficam em "Mais".
-N_CONSULTAS_A_VISTA = 5
 
 AVISO_HTML = "".join(f"<p style='margin-bottom:0.6em;'>{p}</p>" for p in T("fundamentos"))
 
@@ -248,10 +247,6 @@ div.st-key-caixa_fundamentos {
 div.st-key-caixa_criador {
     border: 2px solid #8E6B9E !important; border-radius: 8px;
     background-color: rgba(142, 107, 158, 0.10); padding: 0.3rem 0.6rem;
-}
-div.st-key-caixa_historico {
-    border: 2px solid #5E8C6A !important; border-radius: 8px;
-    background-color: rgba(94, 140, 106, 0.10); padding: 0.3rem 0.6rem;
 }
 div.st-key-caixa_nivel div[role="radiogroup"] { gap: 0.1rem; }
 div.st-key-caixa_limpar {
@@ -303,69 +298,6 @@ with st.sidebar:
             horizontal=True,   # lado a lado, ocupa menos espaço (pedido do autor, 13/11)
         )
         st.session_state["nivel_escolhido"] = nivel
-
-    # Minhas consultas: histórico guardado só com consentimento (2026-11-13,
-    # backend/historico.py). Logo abaixo do nível, à vista (pedido do autor):
-    # desligado, mostra uma linha e o botão; o botão abre a explicação e o
-    # "Concordo" (o consentimento é dado depois de ler). O estado fica na
-    # sessão para não consultar o Supabase a cada clique: hist_desde (None =
-    # desligado) e hist_lista.
-    if hist.disponivel():
-        with st.container(border=True, key="caixa_historico"):
-            st.markdown(f"**{T('hist_titulo')}**")
-            try:
-                if "hist_desde" not in st.session_state:
-                    st.session_state.hist_desde = hist.consentiu(usuario_id)
-                if st.session_state.pop("_hist_apagado", False):
-                    st.success(T("hist_apagado"))
-                if st.session_state.hist_desde is None:
-                    if not st.session_state.get("_hist_explicar"):
-                        st.caption(T("hist_resumo"))
-                        if st.button(T("hist_lembrar"), key="hist_lembrar", use_container_width=True):
-                            st.session_state["_hist_explicar"] = True
-                            st.rerun()
-                    else:
-                        st.markdown(f"<div style='font-size:0.85rem;'>\n\n{T('hist_explicacao').format(URL_POLITICA)}\n\n</div>",
-                                    unsafe_allow_html=True)
-                        if st.button(T("hist_concordo"), key="hist_concordo", type="primary",
-                                     use_container_width=True):
-                            hist.ligar(usuario_id)
-                            st.session_state.hist_desde = hist.consentiu(usuario_id)
-                            st.session_state.pop("_hist_explicar", None)
-                            st.rerun()
-                        if st.button(T("hist_agora_nao"), key="hist_agora_nao", use_container_width=True):
-                            st.session_state.pop("_hist_explicar", None)
-                            st.rerun()
-                else:
-                    st.caption(T("hist_ligado").format(st.session_state.hist_desde.astimezone().strftime("%d/%m/%Y")))
-                    if "hist_lista" not in st.session_state:
-                        st.session_state.hist_lista = hist.listar(usuario_id)
-                    lista = st.session_state.hist_lista
-                    if not lista:
-                        st.caption(T("hist_vazio"))
-
-                    def _botao_consulta(c: dict) -> None:
-                        rotulo = f"{c['criado_em'].astimezone().strftime('%d/%m')} · {c['pergunta'][:60]}"
-                        if st.button(rotulo, key=f"hist_{c['id']}", help=T("hist_abrir_ajuda"),
-                                     use_container_width=True):
-                            st.session_state.historico = [dict(c, guardada=True)]
-                            st.rerun()
-
-                    for c in lista[:N_CONSULTAS_A_VISTA]:
-                        _botao_consulta(c)
-                    with st.expander(T("hist_mais")):
-                        for c in lista[N_CONSULTAS_A_VISTA:]:
-                            _botao_consulta(c)
-                        _confirma = st.checkbox(T("hist_confirmar"), key="hist_confirmar")
-                        if st.button(T("hist_desligar"), key="hist_desligar", disabled=not _confirma):
-                            hist.desligar_e_apagar(usuario_id)
-                            st.session_state.hist_desde = None
-                            st.session_state.pop("hist_lista", None)
-                            st.session_state["_hist_apagado"] = True
-                            st.rerun()
-            except hist.HistoricoIndisponivel as e:
-                sentry_sdk.capture_exception(e)
-                st.caption(T("hist_erro"))
 
     with st.container(border=True, key="caixa_limpar"):
         if st.button(T("limpar")):
@@ -454,6 +386,62 @@ def _exibir_classificacao(nivel_turno: int, c: dict, relacoes: dict, chunks: lis
                 st.markdown(f"- {chunk['texto'][:150]}…")
 
 
+def _botao_copiar(resposta: str) -> None:
+    """Botão "Copiar resposta" com o aviso de que o Mentor não guarda nada
+    (orientação do consultor em LGPD, 23/11/2026: as consultas não são
+    guardadas; a cópia fica com o usuário). O mesmo aviso aparece quando a
+    pessoa seleciona o texto de uma resposta e copia com Ctrl+C: o ouvinte
+    é instalado uma vez na página do app (o iframe do componente é da mesma
+    origem); se o navegador não deixar, só o botão funciona."""
+    rotulo, copiado, aviso = (json.dumps(T(k)) for k in ("copiar", "copiado", "aviso_copia"))
+    texto_js = json.dumps(resposta).replace("</", "<\\/")  # não fechar o <script> antes da hora
+    components.html(f"""
+<div style="font-family:sans-serif;font-size:0.85rem;">
+  <button id="b" style="border:1px solid #bbb;border-radius:6px;background:transparent;
+          color:#808495;padding:0.2rem 0.6rem;cursor:pointer;font-size:0.85rem;"></button>
+  <div id="m" style="color:#808495;margin-top:0.3rem;line-height:1.3;"></div>
+</div>
+<script>
+const texto = {texto_js}, aviso = {aviso};
+const b = document.getElementById("b"), m = document.getElementById("m");
+b.textContent = {rotulo};
+function copiarAntigo() {{
+  const t = document.createElement("textarea"); t.value = texto;
+  document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+}}
+b.onclick = async () => {{
+  try {{ await navigator.clipboard.writeText(texto); }} catch (e) {{ copiarAntigo(); }}
+  m.textContent = {copiado} + " " + aviso;
+}};
+try {{
+  const P = window.parent, D = P.document;
+  if (!P.__avisoCopiaMentor) {{
+    P.__avisoCopiaMentor = true;
+    D.addEventListener("copy", () => {{
+      const s = P.getSelection(), n = s && s.anchorNode;
+      const el = n && (n.nodeType === 1 ? n : n.parentElement);
+      if (!el || !el.closest('[data-testid="stChatMessage"]')) return;
+      let c = D.getElementById("aviso-copia-mentor");
+      if (!c) {{
+        c = D.createElement("div"); c.id = "aviso-copia-mentor";
+        c.style.cssText = "position:fixed;bottom:5.5rem;left:50%;transform:translateX(-50%);" +
+          "z-index:99999;background:#333;color:#fff;padding:0.6rem 1rem;border-radius:8px;" +
+          "font-family:sans-serif;font-size:0.9rem;max-width:90vw;text-align:center;" +
+          "box-shadow:0 2px 8px rgba(0,0,0,0.3);";
+        D.body.appendChild(c);
+      }}
+      c.textContent = P.__avisoCopiaTexto;
+      c.style.display = "block";
+      clearTimeout(P.__avisoCopiaTimer);
+      P.__avisoCopiaTimer = setTimeout(() => {{ c.style.display = "none"; }}, 5000);
+    }});
+  }}
+  P.__avisoCopiaTexto = aviso;  // atualiza ao trocar de língua
+}} catch (e) {{}}
+</script>
+""", height=72)
+
+
 def _exibir_feedback(indice: int, pergunta: str, resposta: str) -> None:
     """Thumbs por resposta (substitui a antiga 'Avaliação geral' da
     sidebar). Grava via backend.feedback.salvar_feedback — mesmo mecanismo
@@ -491,6 +479,7 @@ for _indice_turno, turno in enumerate(st.session_state.historico):
         st.markdown(turno["pergunta"])
     with st.chat_message("assistant"):
         st.markdown(turno["resposta"])
+        _botao_copiar(turno["resposta"])
         if turno.get("classificacao") and turno.get("relacoes_estruturais"):
             _exibir_classificacao(turno["nivel"], turno["classificacao"],
                                   turno["relacoes_estruturais"], turno.get("chunks_usados") or [])
@@ -571,13 +560,6 @@ if pergunta:
         "nivel": nivel,
     }
     st.session_state.historico.append(_turno)
-    # Guarda só com "Lembrar minhas consultas" ligado (consentimento, LGPD art. 11).
-    if st.session_state.get("hist_desde") is not None:
-        try:
-            hist.guardar(usuario_id, _turno)
-            st.session_state.pop("hist_lista", None)
-        except hist.HistoricoIndisponivel as e:
-            sentry_sdk.capture_exception(e)
     # Sem isso, a sidebar (renderizada ANTES deste bloco no script) mostra
     # o contador de "perguntas hoje" de uma rodada atrás — achado real
     # testando localmente (2026-08-09): o arquivo em disco já tinha o

@@ -85,7 +85,7 @@ TEXTOS = {
             "nos Estados Unidos, que geram as respostas (LGPD, art. 33, VIII)."),
         "revogar_titulo": "Revogar consentimento e excluir conta",
         "revogar_texto": ("Isto revoga o seu consentimento e **exclui a sua conta, que é a mesma no Mentor e no Parceiro**. "
-            "Apagamos na hora a contagem de uso e as consultas guardadas. Fica só o registro do seu aceite, "
+            "Apagamos na hora a contagem de uso. Fica só o registro do seu aceite, "
             "para provar o consentimento (Política de Privacidade, seção 4). As avaliações já enviadas podem ser "
             "excluídas a pedido, pelo e-mail de contato.\n\n"
             "Se você tem um plano pago, cancele também a assinatura na Kiwify: excluir a conta não cancela a cobrança."),
@@ -93,6 +93,9 @@ TEXTOS = {
         "revogar_botao": "Excluir minha conta",
         "conta_excluida": "Sua conta foi excluída e o seu consentimento, revogado. Se quiser voltar, é só criar uma conta nova.",
         "feedback_aviso": "Ao avaliar, a pergunta e a resposta vão junto com a avaliação, e nós as lemos para melhorar o serviço.",
+        "copiar": "📋 Copiar resposta",
+        "copiado": "Resposta copiada.",
+        "aviso_copia": "O Mentor não guarda as informações. A cópia é para uso exclusivo do usuário.",
         "sugestao_aviso": "A sugestão vai junto com a última pergunta e resposta desta conversa, e nós a lemos.",
         # Painel lateral
         "preparando": "Preparando a base de conhecimento…",
@@ -274,7 +277,7 @@ TEXTOS = {
             "the United States that generate the answers (LGPD, art. 33, VIII)."),
         "revogar_titulo": "Withdraw consent and delete account",
         "revogar_texto": ("This withdraws your consent and **deletes your account, which is the same for Mentor and Parceiro**. "
-            "We immediately erase your usage count and saved queries. Only the record of your acceptance remains, "
+            "We immediately erase your usage count. Only the record of your acceptance remains, "
             "as proof of consent (Privacy Policy, section 4). Ratings you already sent can be deleted on "
             "request, by e-mail.\n\n"
             "If you have a paid plan, also cancel the subscription at Kiwify: deleting the account does not stop billing."),
@@ -282,6 +285,9 @@ TEXTOS = {
         "revogar_botao": "Delete my account",
         "conta_excluida": "Your account has been deleted and your consent withdrawn. To come back, just create a new account.",
         "feedback_aviso": "When you rate, the question and the answer are sent with your rating, and we read them to improve the service.",
+        "copiar": "📋 Copy answer",
+        "copiado": "Answer copied.",
+        "aviso_copia": "The Mentor does not store this information. The copy is for the user's exclusive use.",
         "sugestao_aviso": "Your suggestion is sent with the last question and answer of this conversation, and we read it.",
         "preparando": "Preparing the knowledge base…",
         "perguntas_hoje": "Questions today: {}/{}",
@@ -462,7 +468,7 @@ TEXTOS = {
             "en los Estados Unidos que generan las respuestas (LGPD, art. 33, VIII)."),
         "revogar_titulo": "Revocar consentimiento y eliminar cuenta",
         "revogar_texto": ("Esto revoca tu consentimiento y **elimina tu cuenta, que es la misma en el Mentor y en el Parceiro**. "
-            "Borramos de inmediato el conteo de uso y las consultas guardadas. Solo queda el registro de tu aceptación, "
+            "Borramos de inmediato el conteo de uso. Solo queda el registro de tu aceptación, "
             "como prueba del consentimiento (Política de Privacidad, sección 4). Las calificaciones ya enviadas se pueden "
             "eliminar a pedido, por correo.\n\n"
             "Si tienes un plan de pago, cancela también la suscripción en Kiwify: eliminar la cuenta no cancela el cobro."),
@@ -470,6 +476,9 @@ TEXTOS = {
         "revogar_botao": "Eliminar mi cuenta",
         "conta_excluida": "Tu cuenta fue eliminada y tu consentimiento, revocado. Para volver, solo crea una cuenta nueva.",
         "feedback_aviso": "Al calificar, la pregunta y la respuesta se envían con tu calificación, y las leemos para mejorar el servicio.",
+        "copiar": "📋 Copiar respuesta",
+        "copiado": "Respuesta copiada.",
+        "aviso_copia": "El Mentor no guarda la información. La copia es para uso exclusivo del usuario.",
         "sugestao_aviso": "La sugerencia se envía con la última pregunta y respuesta de esta conversación, y la leemos.",
         "preparando": "Preparando la base de conocimiento…",
         "perguntas_hoje": "Preguntas hoy: {}/{}",
