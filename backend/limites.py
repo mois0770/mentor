@@ -41,7 +41,9 @@ def _supabase_headers(chave: str) -> dict:
 def _carregar_estado() -> dict:
     """Lê do Supabase quando configurado. Sem Supabase configurado (dev
     local, scripts), cai no arquivo local — mesmo comportamento de antes."""
-    hoje = date.today().isoformat()
+    # Dia de Brasília, como o limite por pessoa (04/12/2026: era date.today(),
+    # o relógio do servidor em UTC, e o teto zerava às 21h de Brasília).
+    hoje = _hoje().isoformat()
     config_supabase = get_supabase_config()
 
     if config_supabase:

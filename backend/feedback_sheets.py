@@ -4,11 +4,10 @@ mecanismo que o próprio formulário usa quando alguém o preenche pelo
 navegador. Não precisa de credencial/OAuth/service account: é o mesmo tipo de
 requisição que um Google Form aceita de qualquer navegador.
 
-O campo "Avaliacao" é múltipla escolha obrigatória no Form, com literais
-fixos (`_MAPA_AVALIACAO`) diferentes do texto exibido na interface — se o
-valor vindo da interface não bater com o mapa, `enviar_feedback_sheets`
-desiste do envio (retorna False) em vez de mandar algo que o Google
-rejeitaria. `feedback.py` é a gravação garantida em paralelo (dupla
+O campo "Avaliacao" é múltipla escolha no Form, com literais fixos
+(`_MAPA_AVALIACAO`) diferentes do texto exibido na interface; desde
+04/12/2026 é opcional (a avaliação saiu do app) e só vai quando o valor
+bate com o mapa. `feedback.py` é a gravação garantida em paralelo (dupla
 gravação: local + planilha) — nenhum feedback se perde mesmo se o envio ao
 Sheets falhar por qualquer motivo (rede, validação, Form fora do ar).
 """
@@ -47,18 +46,16 @@ def enviar_feedback_sheets(
     if not configurado():
         return False
 
-    avaliacao_form = _MAPA_AVALIACAO.get(avaliacao)
-    if avaliacao_form is None:
-        # Sem avaliação marcada (ou valor desconhecido) — o campo é
-        # obrigatório no Form, não há literal válido para enviar. A cópia
-        # local em feedback.jsonl já preserva o registro.
-        return False
-
+    # 04/12/2026: a avaliação 👍/👎 saiu do app em 24/11 e o app passou a mandar
+    # "(não informada)". Como o campo era obrigatório no Form, toda sugestão era
+    # recusada aqui, em silêncio, e só ficava no feedback.jsonl, que some a cada
+    # Reboot. Agora a avaliação é opcional: sem valor válido, vai só a sugestão
+    # (o campo "Avaliacao" precisa estar como NÃO obrigatório no Form).
     url = f"https://docs.google.com/forms/d/e/{FORM_ID}/formResponse"
-    dados = {
-        ENTRY_AVALIACAO: avaliacao_form,
-        ENTRY_SUGESTAO: sugestao,
-    }
+    dados = {ENTRY_SUGESTAO: sugestao}
+    avaliacao_form = _MAPA_AVALIACAO.get(avaliacao)
+    if avaliacao_form is not None:
+        dados[ENTRY_AVALIACAO] = avaliacao_form
     if ENTRY_PERGUNTA and pergunta:
         dados[ENTRY_PERGUNTA] = pergunta
     if ENTRY_RESPOSTA and resposta:

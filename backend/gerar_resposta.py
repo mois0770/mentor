@@ -191,6 +191,23 @@ CONEXAO_CAIU = {
 }
 
 
+class RespostaEmStream:
+    """O texto da resposta aos pedaços (para st.write_stream) e, ao terminar,
+    `incompleta`: True se a conexão caiu no meio (04/12/2026). Nesse caso o
+    app não desconta a pergunta da cota da pessoa: antes a queda virava só uma
+    nota no texto, o stream terminava "normal" e a pergunta era cobrada."""
+
+    def __init__(self, pedacos):
+        self._pedacos = pedacos
+        self.incompleta = False
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        return next(self._pedacos)
+
+
 def _prompt_fixo(nivel: int, lingua: str = "pt") -> str:
     base = PROMPT_FIXO_PATH.read_text(encoding="utf-8")
     instrucao = NIVEIS.get(nivel, NIVEIS[NIVEL_PADRAO])["instrucao"]
@@ -427,9 +444,11 @@ def gerar_resposta_stream(pergunta: str, nivel: int = NIVEL_PADRAO, lingua: str 
                     if pedaco:
                         yield pedaco
         except (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError):
+            resposta.incompleta = True
             yield CONEXAO_CAIU.get(lingua, CONEXAO_CAIU["pt"])
 
-    return classificacao, chunks_usados, relacoes, gerador()
+    resposta = RespostaEmStream(gerador())
+    return classificacao, chunks_usados, relacoes, resposta
 
 
 if __name__ == "__main__":

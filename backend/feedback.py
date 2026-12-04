@@ -24,13 +24,16 @@ def salvar_feedback(
     pergunta: str | None = None,
     resposta: str | None = None,
     usuario: str | None = None,
-) -> None:
+) -> bool:
     """Grava em dois lugares, independentemente: arquivo local (garantia,
     nunca falha por causa de rede) e Google Sheets via Form (acesso remoto,
     só ativo depois que backend/feedback_sheets.py for configurado com o
     FORM_ID e os ENTRY_* reais). `usuario` só vai pro arquivo local — o Form
     do Sheets não tem campo pra isso, não vale mudar o schema dele por
-    causa disso."""
+    causa disso.
+
+    Devolve True se a sugestão chegou ao Form (04/12/2026): no Streamlit Cloud
+    o arquivo local some a cada Reboot, então só o Form conta como recebido."""
     FEEDBACK_PATH.parent.mkdir(parents=True, exist_ok=True)
     registro = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -43,7 +46,7 @@ def salvar_feedback(
     with FEEDBACK_PATH.open("a", encoding="utf-8") as f:
         f.write(json.dumps(registro, ensure_ascii=False) + "\n")
 
-    enviar_feedback_sheets(avaliacao, sugestao, pergunta, resposta)
+    return enviar_feedback_sheets(avaliacao, sugestao, pergunta, resposta)
 
 
 def carregar_feedback() -> list[dict]:

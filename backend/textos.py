@@ -133,6 +133,7 @@ TEXTOS = {
         "enviar": "Enviar",
         "escreva_algo": "Escreva algo antes de enviar.",
         "sugestao_ok": "Recebido — obrigado! Cada sugestão é lida pessoalmente.",
+        "sugestao_falhou": "Não consegui enviar a sua sugestão agora. Tente de novo em alguns minutos.",
         "limpar": "Limpar conversa",
         # Histórico guardado (com consentimento, 2026-11-13)
         "hist_titulo": "🗂️ Minhas consultas",
@@ -324,6 +325,7 @@ TEXTOS = {
         "enviar": "Send",
         "escreva_algo": "Write something before sending.",
         "sugestao_ok": "Received — thank you! Every suggestion is read personally.",
+        "sugestao_falhou": "I couldn't send your suggestion right now. Please try again in a few minutes.",
         "limpar": "Clear conversation",
         # Saved history (with consent, 2026-11-13)
         "hist_titulo": "🗂️ My consultations",
@@ -516,6 +518,7 @@ TEXTOS = {
         "enviar": "Enviar",
         "escreva_algo": "Escribe algo antes de enviar.",
         "sugestao_ok": "Recibido — ¡gracias! Cada sugerencia se lee personalmente.",
+        "sugestao_falhou": "No pude enviar tu sugerencia ahora. Inténtalo de nuevo en unos minutos.",
         "limpar": "Borrar conversación",
         # Historial guardado (con consentimiento, 2026-11-13)
         "hist_titulo": "🗂️ Mis consultas",

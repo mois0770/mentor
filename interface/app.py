@@ -323,10 +323,13 @@ with st.sidebar:
                 if sugestao:
                     # Só o texto da sugestão: sem a pergunta e a resposta
                     # (avaliação retirada e nada da conversa é guardado, 23/11/2026).
-                    salvar_feedback(avaliacao="(não informada)", sugestao=sugestao,
-                                    usuario=usuario_id)
-                    st.session_state["_sugestao_enviada"] = True
-                    st.rerun()
+                    # Só diz "Recebido" se chegou ao Form (04/12/2026): antes dizia
+                    # sempre, e as sugestões se perdiam em silêncio.
+                    if salvar_feedback(avaliacao="(não informada)", sugestao=sugestao,
+                                       usuario=usuario_id):
+                        st.session_state["_sugestao_enviada"] = True
+                        st.rerun()
+                    st.error(T("sugestao_falhou"))
                 else:
                     st.warning(T("escreva_algo"))
             st.caption(T("sugestao_aviso"))
@@ -511,8 +514,10 @@ if pergunta:
             st.error(T("erro_geracao"))
             st.stop()
         # Só registra a pergunta DEPOIS de gerar com sucesso — uma falha da
-        # OpenRouter não deveria consumir a cota do usuário.
-        registrar_pergunta(usuario_id, nivel)
+        # OpenRouter não deveria consumir a cota do usuário. Nem uma resposta
+        # cortada no meio por queda de conexão (04/12/2026).
+        if not gerador.incompleta:
+            registrar_pergunta(usuario_id, nivel)
     _turno = {
         "pergunta": pergunta,
         "resposta": resposta_texto,
