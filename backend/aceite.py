@@ -39,9 +39,9 @@ from config import get_supabase_config
 
 VERSAO_TERMOS = "3"
 VERSAO_POLITICA = "3"
-URL_TERMOS = "https://bussoladamente.com.br/termos.html"
-URL_POLITICA = "https://bussoladamente.com.br/privacidade.html"
-EMAIL_CONTATO = "contato@bussoladamente.com.br"
+URL_TERMOS = "https://gpsdamente.com.br/termos.html"
+URL_POLITICA = "https://gpsdamente.com.br/privacidade.html"
+EMAIL_CONTATO = "contato@gpsdamente.com.br"
 
 _TABELA = "aceites"
 _APP = "mentor"
