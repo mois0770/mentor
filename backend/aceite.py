@@ -39,9 +39,9 @@ from config import get_supabase_config
 
 VERSAO_TERMOS = "3"
 VERSAO_POLITICA = "3"
-URL_TERMOS = "https://amentessencial.com/termos.html"
-URL_POLITICA = "https://amentessencial.com/privacidade.html"
-EMAIL_CONTATO = "contato@amentessencial.com"
+URL_TERMOS = "https://amenteessencial.com/termos.html"
+URL_POLITICA = "https://amenteessencial.com/privacidade.html"
+EMAIL_CONTATO = "contato@amenteessencial.com"
 
 _TABELA = "aceites"
 _APP = "mentor"

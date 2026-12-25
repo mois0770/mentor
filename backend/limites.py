@@ -175,7 +175,7 @@ LIMITES = {
     "livre": {"dia": None, "cota": {1: None, 2: None, 3: None}, "periodo": "mes"},
 }
 FUSO_HORARIO = ZoneInfo("America/Sao_Paulo")
-URL_PLANOS = "https://amentessencial.com/#planos"
+URL_PLANOS = "https://amenteessencial.com/#planos"
 
 _APP = "mentor"
 _TABELA_USO = "uso"
