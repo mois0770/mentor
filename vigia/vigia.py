@@ -32,7 +32,7 @@ from zoneinfo import ZoneInfo
 import requests
 from playwright.sync_api import sync_playwright
 
-SITE = "https://amenteessencial.com"
+SITE = "https://gpsdamente.com.br"
 APPS = {
     "Mentor": ("https://mentor-mashpia.streamlit.app", "Criar conta grátis"),
     "Parceiro": ("https://parceiro-teste.streamlit.app", "Criar conta grátis"),
@@ -330,7 +330,7 @@ def publicar_resumo() -> None:
     try:
         r = requests.post("https://api.resend.com/emails", timeout=30,
                           headers={"Authorization": f"Bearer {chave.strip()}"},
-                          json={"from": "Vigia <contato@amenteessencial.com>", "to": [para.strip()],
+                          json={"from": "Vigia <contato@gpsdamente.com.br>", "to": [para.strip()],
                                 "subject": f"Resumo de uso — {datetime.now(FUSO).strftime('%d/%m')}",
                                 "text": corpo})
         checar("e-mail do resumo", r.status_code == 200, f"HTTP {r.status_code}")

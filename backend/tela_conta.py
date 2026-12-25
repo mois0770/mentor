@@ -22,7 +22,7 @@ from backend.conta import (
 )
 
 
-URL_SITE = "https://amenteessencial.com"
+URL_SITE = "https://gpsdamente.com.br"
 
 
 def botao_site(T, direita: bool = False) -> None:
@@ -67,17 +67,16 @@ MARCA_CSS = """<style>
 /* Faixa do nome, como o topo do site: azul, borda dourada embaixo, letra creme. */
 .marca-app { display: flex; align-items: center; gap: .7rem; background: #1F3A5F;
              border-bottom: 5px solid #B8860B; border-radius: 12px; padding: .45rem 1.1rem; }
-.marca-app .logo-app { width: 78px; height: 78px; flex: none; border-radius: 50%; background: #fff; }
+.marca-app svg { width: 42px; height: 42px; flex: none; }
 .marca-app span { font-family: "Source Serif 4", Georgia, serif; color: #F7EFD9;
                   font-size: 2.2rem; font-weight: 700; letter-spacing: .03em; line-height: 1.15; }
 </style>"""
 
-def _logo_html() -> str:
-    """Logo novo (árvore) num disco branco, para ler bem sobre a faixa azul."""
-    import base64, pathlib
-    dados = (pathlib.Path(__file__).parent / "logo_arvore.png").read_bytes()
-    return ('<img class="logo-app" alt="" src="data:image/png;base64,'
-            + base64.b64encode(dados).decode() + '">')
+BUSSOLA_SVG = """<svg viewBox="0 0 64 64" aria-hidden="true">
+<circle cx="32" cy="32" r="29" fill="none" stroke="#B8860B" stroke-width="3"/>
+<polygon points="32,7 39,32 32,57 25,32" fill="#F7EFD9"/>
+<polygon points="32,7 39,32 25,32" fill="#B8860B"/>
+<circle cx="32" cy="32" r="3" fill="#1F3A5F"/></svg>"""
 
 
 def topo(T, seletor_lingua, nome: str | None = None) -> None:
@@ -91,7 +90,7 @@ def topo(T, seletor_lingua, nome: str | None = None) -> None:
     with st.container(key="topo", horizontal=True, horizontal_alignment="right",
                       vertical_alignment="center", gap="small"):
         if nome:
-            st.markdown(f'<div class="marca-app">{_logo_html()}<span>{nome}</span></div>',
+            st.markdown(f'<div class="marca-app">{BUSSOLA_SVG}<span>{nome}</span></div>',
                         unsafe_allow_html=True, width="stretch")
         botao_site(T, direita=True)
         seletor_lingua()
