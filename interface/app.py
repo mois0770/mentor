@@ -8,6 +8,7 @@ via HTTP, dá pra trocar por chamadas requests ao servidor uvicorn depois.
 
 import base64
 import json
+from PIL import Image
 import random
 import sys
 from pathlib import Path
@@ -65,26 +66,8 @@ if _sentry_dsn:
     sentry_sdk.init(dsn=_sentry_dsn, traces_sample_rate=0.0, send_default_pii=False,
                     include_local_variables=False, max_breadcrumbs=0, before_send=_sem_conteudo)
 
-st.set_page_config(page_title="Mentor", page_icon="🌳", layout="wide")
-
 _icon_path = Path(__file__).parent / "favicon.png"
-_icon_b64 = base64.b64encode(_icon_path.read_bytes()).decode()
-st.markdown(
-    f"""<script>
-(function(){{
-  var _href='data:image/png;base64,{_icon_b64}';
-  function _set(){{
-    var l=document.querySelector("link[rel*='icon']");
-    if(!l){{l=document.createElement('link');l.rel='shortcut icon';document.head.appendChild(l);}}
-    l.type='image/png'; l.href=_href;
-  }}
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_set);
-  else _set();
-  setTimeout(_set,500);
-}})();
-</script>""",
-    unsafe_allow_html=True,
-)
+st.set_page_config(page_title="Mentor", page_icon=Image.open(_icon_path), layout="wide")
 
 # Português, inglês e espanhol (2026-11-06, no mesmo molde do Parceiro): a
 # língua vem do endereço (?lang=en, ?lang=es) ou do seletor 🌐.
