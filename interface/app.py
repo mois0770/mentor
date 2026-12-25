@@ -64,7 +64,7 @@ if _sentry_dsn:
     sentry_sdk.init(dsn=_sentry_dsn, traces_sample_rate=0.0, send_default_pii=False,
                     include_local_variables=False, max_breadcrumbs=0, before_send=_sem_conteudo)
 
-st.set_page_config(page_title="Mentor", page_icon="🌳", layout="wide")
+st.set_page_config(page_title="Mentor ✦", page_icon="🌳", layout="wide")
 
 # Português, inglês e espanhol (2026-11-06, no mesmo molde do Parceiro): a
 # língua vem do endereço (?lang=en, ?lang=es) ou do seletor 🌐.
