@@ -70,7 +70,19 @@ st.set_page_config(page_title="Mentor", page_icon="🌳", layout="wide")
 _icon_path = Path(__file__).parent / "favicon.png"
 _icon_b64 = base64.b64encode(_icon_path.read_bytes()).decode()
 st.markdown(
-    f'<link rel="shortcut icon" href="data:image/png;base64,{_icon_b64}" type="image/png">',
+    f"""<script>
+(function(){{
+  var _href='data:image/png;base64,{_icon_b64}';
+  function _set(){{
+    var l=document.querySelector("link[rel*='icon']");
+    if(!l){{l=document.createElement('link');l.rel='shortcut icon';document.head.appendChild(l);}}
+    l.type='image/png'; l.href=_href;
+  }}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_set);
+  else _set();
+  setTimeout(_set,500);
+}})();
+</script>""",
     unsafe_allow_html=True,
 )
 
