@@ -39,9 +39,9 @@ from config import get_supabase_config
 
 VERSAO_TERMOS = "3"
 VERSAO_POLITICA = "3"
-URL_TERMOS = "https://gpsdamente.com.br/termos.html"
-URL_POLITICA = "https://gpsdamente.com.br/privacidade.html"
-EMAIL_CONTATO = "contato@gpsdamente.com.br"
+URL_TERMOS = "https://amentessencial.com/termos.html"
+URL_POLITICA = "https://amentessencial.com/privacidade.html"
+EMAIL_CONTATO = "contato@amentessencial.com"
 
 _TABELA = "aceites"
 _APP = "mentor"

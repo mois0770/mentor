@@ -22,7 +22,7 @@ from backend.conta import (
 )
 
 
-URL_SITE = "https://gpsdamente.com.br"
+URL_SITE = "https://amentessencial.com"
 
 
 def botao_site(T, direita: bool = False) -> None:
