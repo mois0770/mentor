@@ -6,12 +6,11 @@ simples de rodar localmente, um processo só. Se quiser testar o caminho real
 via HTTP, dá pra trocar por chamadas requests ao servidor uvicorn depois.
 """
 
+import base64
 import json
 import random
 import sys
 from pathlib import Path
-
-from PIL import Image
 
 import sentry_sdk
 import streamlit as st
@@ -66,8 +65,14 @@ if _sentry_dsn:
     sentry_sdk.init(dsn=_sentry_dsn, traces_sample_rate=0.0, send_default_pii=False,
                     include_local_variables=False, max_breadcrumbs=0, before_send=_sem_conteudo)
 
+st.set_page_config(page_title="Mentor", page_icon="🌳", layout="wide")
+
 _icon_path = Path(__file__).parent / "favicon.png"
-st.set_page_config(page_title="Mentor", page_icon=Image.open(_icon_path), layout="wide")
+_icon_b64 = base64.b64encode(_icon_path.read_bytes()).decode()
+st.markdown(
+    f'<link rel="shortcut icon" href="data:image/png;base64,{_icon_b64}" type="image/png">',
+    unsafe_allow_html=True,
+)
 
 # Português, inglês e espanhol (2026-11-06, no mesmo molde do Parceiro): a
 # língua vem do endereço (?lang=en, ?lang=es) ou do seletor 🌐.
