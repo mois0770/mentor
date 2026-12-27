@@ -1,5 +1,5 @@
 """Registro do aceite dos Termos de Uso e da Política de Privacidade do site
-Bússola da Mente, com o consentimento para dados sensíveis (LGPD art. 8º § 2º
+GPS da Mente, com o consentimento para dados sensíveis (LGPD art. 8º § 2º
 e art. 11, I). Adicionado em 2026-11-06.
 
 Tabela `aceites` no Supabase do Mentor, compartilhada com o Parceiro (coluna

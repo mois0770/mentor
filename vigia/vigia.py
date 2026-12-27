@@ -34,7 +34,7 @@ from playwright.sync_api import sync_playwright
 
 SITE = "https://gpsdamente.com.br"
 APPS = {
-    "Mentor": ("https://mentor-mashpia.streamlit.app", "Criar conta grátis"),
+    "Mentor": ("https://mentor1.streamlit.app", "Criar conta grátis"),
     "Parceiro": ("https://parceiro-teste.streamlit.app", "Criar conta grátis"),
 }
 CREDITO_MINIMO_USD = 5
@@ -76,7 +76,7 @@ def checar(nome: str, ok: bool, detalhe: str = "") -> None:
 
 
 def site() -> None:
-    for pagina, texto in [("/", "Bússola da Mente"), ("/termos.html", "Termos de Uso"),
+    for pagina, texto in [("/", "GPS da Mente"), ("/termos.html", "Termos de Uso"),
                           ("/privacidade.html", "Política de Privacidade")]:
         try:
             r = requests.get(SITE + pagina, timeout=30)
