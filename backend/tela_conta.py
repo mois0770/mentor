@@ -7,6 +7,7 @@ import re
 import streamlit as st
 import streamlit.components.v1 as components
 
+from backend.aceite import NOVAS_CONTAS_ABERTAS
 from backend.conta import (
     SENHA_MINIMA,
     ContaIndisponivel,
@@ -224,6 +225,9 @@ def tela(T, legado) -> dict | None:
         if st.button(T("esqueci")):
             _ir("esqueci", "")
     with aba_criar:
+        if not NOVAS_CONTAS_ABERTAS:
+            st.info(T("cadastro_pausado"))
+            return None
         st.caption(T("criar_legenda"))
         with st.form("conta_criar"):
             email_novo = st.text_input(T("email")).strip()

@@ -57,6 +57,7 @@ TEXTOS = {
         "conta_indisponivel": 'Não foi possível acessar as contas agora. Tente de novo em alguns minutos.',
         "conta_erro": 'Não deu certo. Confira os dados e tente de novo.',
         "criar_legenda": "Crie sua conta e faça o teste grátis: 2 perguntas em cada nível, sem cartão.",
+        "cadastro_pausado": "No momento não estamos aceitando contas novas. Volte em breve.",
         "experimente": ("_Experimente perguntar: \"O que são as Sefirot — e o que a harmonia delas "
                         "tem a ver com o meu bem-estar?\"_"),
         # Aceite
@@ -251,6 +252,7 @@ TEXTOS = {
         "conta_indisponivel": "We couldn't reach the accounts right now. Please try again in a few minutes.",
         "conta_erro": "That didn't work. Check the details and try again.",
         "criar_legenda": "Create your account and take the free trial: 2 questions at each level, no card needed.",
+        "cadastro_pausado": "We are not accepting new accounts right now. Please check back soon.",
         "experimente": ("_Try asking: \"What are the Sefirot — and what does their harmony have to do "
                         "with my well-being?\"_"),
         "aceite_titulo": "Before you start",
@@ -443,6 +445,7 @@ TEXTOS = {
         "conta_indisponivel": 'No pudimos acceder a las cuentas ahora. Inténtalo de nuevo en unos minutos.',
         "conta_erro": 'No funcionó. Revisa los datos e inténtalo de nuevo.',
         "criar_legenda": "Crea tu cuenta y haz la prueba gratis: 2 preguntas en cada nivel, sin tarjeta.",
+        "cadastro_pausado": "Por el momento no estamos aceptando cuentas nuevas. Vuelve pronto.",
         "experimente": ("_Prueba a preguntar: \"¿Qué son las Sefirot — y qué tiene que ver su armonía "
                         "con mi bienestar?\"_"),
         "aceite_titulo": "Antes de empezar",

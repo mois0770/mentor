@@ -43,6 +43,12 @@ URL_TERMOS = "https://gpsdamente.com.br/termos.html"
 URL_POLITICA = "https://gpsdamente.com.br/privacidade.html"
 EMAIL_CONTATO = "contato@gpsdamente.com.br"
 
+# Contas novas pausadas (31/12/2026): o site passou a mostrar só a página de abertura, sem
+# termos.html/privacidade.html no ar, enquanto a empresa (SLU) não existe. Sem essas páginas,
+# quem está criando conta não consegue ler o que está aceitando — por isso a aba "Criar conta"
+# fica desativada até aqui voltar a True. Quem já tem conta (aceite anterior) não é afetado.
+NOVAS_CONTAS_ABERTAS = False
+
 _TABELA = "aceites"
 _APP = "mentor"
 
